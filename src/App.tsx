@@ -138,7 +138,7 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-line lg:block">{sidebar}</aside>
 
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
+      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
 
       <div className="min-h-screen lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
