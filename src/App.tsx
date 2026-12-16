@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EmptyPanel, MetricCard, PageHeader, StatusPill } from "./components/ui";
+import { EmptyPanel, MetricCard, PageHeader } from "./components/ui";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   Building2, CalendarClock, ChevronDown, CircleHelp, CreditCard, FileText, Gauge,
