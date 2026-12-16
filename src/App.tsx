@@ -24,11 +24,11 @@ const navigation: { label: Section; icon: typeof Gauge; group: string }[] = [
 ];
 
 const engineCards = [
-  { title: "Demand", subtitle: "Attract the right customers", icon: Megaphone, detail: "Acquisition channels, campaigns and lead sources" },
-  { title: "Revenue & customers", subtitle: "Turn interest into lasting relationships", icon: Users, detail: "Enquiries, opportunities, proposals and retention" },
-  { title: "Operations", subtitle: "Deliver what your business promises", icon: BriefcaseBusiness, detail: "Projects, milestones, tasks and approvals" },
-  { title: "Cash", subtitle: "Keep money moving and visible", icon: Wallet, detail: "Invoices, collections and payment status" },
-  { title: "Intelligence", subtitle: "See the whole business clearly", icon: Activity, detail: "Performance, exceptions and next actions" }
+  { title: "Demand", subtitle: "Attract the right customers", icon: Megaphone, detail: "Acquisition channels, campaigns and lead sources", scope: ["Channel and campaign performance", "Lead capture and source attribution", "Content, outbound and referral activity"], records: ["Campaign and channel records", "Lead source and capture history", "Spend and conversion evidence"] },
+  { title: "Revenue & customers", subtitle: "Turn interest into lasting relationships", icon: Users, detail: "Enquiries, opportunities, proposals and retention", scope: ["Unified enquiry and customer records", "Qualification, pipeline and proposal tracking", "Follow-up, onboarding and retention"], records: ["Contacts and company identity", "Conversation and opportunity history", "Proposals, next actions and lifecycle status"] },
+  { title: "Operations", subtitle: "Deliver what your business promises", icon: BriefcaseBusiness, detail: "Projects, milestones, tasks and approvals", scope: ["Project templates and task assignment", "Milestones, deadlines and workload", "Deliverable QA, approval and completion evidence"], records: ["Projects and service templates", "Tasks, owners and due dates", "Deliverables, approvals and change history"] },
+  { title: "Cash", subtitle: "Keep money moving and visible", icon: Wallet, detail: "Invoices, collections and payment status", scope: ["Quotes, invoices and payment status", "Receivables, reminders and collections", "Reconciliation and cash visibility"], records: ["Invoice and due-date records", "Verified provider payment events", "Payout and reconciliation evidence"] },
+  { title: "Intelligence", subtitle: "See the whole business clearly", icon: Activity, detail: "Performance, exceptions and next actions", scope: ["Cross-engine performance reporting", "Overdue work and process exception detection", "Prioritised actions with supporting evidence"], records: ["Events from all five engines", "Source-linked measures and audit history", "Explicit assumptions for any forecast"] }
 ];
 
 function MeridianMark() {
@@ -78,6 +78,7 @@ export default function App() {
   };
 
   const groups = ["Workspace", "Engines", "Manage"];
+  const selectedEngine = engineCards.find(engine => engine.title === active);
 
   const sidebar = (
     <div className="flex h-full flex-col bg-white">
@@ -213,13 +214,32 @@ export default function App() {
               </div>
             </>
           ) : (
-            <div className="mt-7 grid gap-4 xl:grid-cols-[1fr_300px]">
-              <div className="panel p-5 sm:p-6">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2EEF7] text-[#79658F]"><Sparkles size={18}/></div>
-                  <div><h2 className="text-[14px] font-semibold text-ink">{active} workspace</h2><p className="mt-1 text-[11px] text-muted">This area is part of the Meridian product blueprint.</p></div>
-                </div>
-                <div className="mt-6"><EmptyPanel title="This engine is not connected yet" description="The interface foundation is in place. Data models, permissions and working processes will be implemented before this engine is presented as operational."/></div>
+            <div className="mt-7 grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="space-y-4">
+                <section className="panel p-5 sm:p-6">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2EEF7] text-[#79658F]"><Sparkles size={18}/></div>
+                    <div><h2 className="text-[14px] font-semibold text-ink">{active} engine blueprint</h2><p className="mt-1 text-[11px] leading-5 text-muted">{selectedEngine ? selectedEngine.detail : "This workspace area is part of the Meridian platform foundation."} These capabilities are planned, not live features.</p></div>
+                  </div>
+                  {selectedEngine ? (
+                    <div className="mt-6">
+                      <h3 className="text-[11px] font-semibold text-ink">Planned capabilities</h3>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {selectedEngine.scope.map((item, index) => <div key={item} className="flex items-start gap-2.5 rounded-lg border border-[#EEEAF2] bg-[#FCFBFD] p-3"><span className="mt-0.5 text-[10px] font-semibold text-[#8B789E]">0{index + 1}</span><span className="text-[11px] leading-5 text-[#555260]">{item}</span></div>)}
+                      </div>
+                      <h3 className="mt-6 text-[11px] font-semibold text-ink">Required business records</h3>
+                      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {selectedEngine.records.map(item => <li key={item} className="flex items-start gap-2 text-[11px] leading-5 text-muted"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#A18ABF]"/>{item}</li>)}
+                      </ul>
+                    </div>
+                  ) : (
+                    <div className="mt-6"><EmptyPanel title="Platform capability not connected" description="This area will become operational after its permissions, connected services and underlying workflows are implemented and tested."/></div>
+                  )}
+                </section>
+                <section className="panel p-5">
+                  <h3 className="text-[12px] font-semibold text-ink">What this engine must prove</h3>
+                  <p className="mt-2 text-[11px] leading-5 text-muted">Every displayed status must trace back to a source record or verified external event. Recommendations must identify their evidence, and consequential actions must require the appropriate permission and approval.</p>
+                </section>
               </div>
               <div className="panel h-fit p-5">
                 <div className="flex items-center gap-2 text-[#78678D]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
