@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyPanel, MetricCard, PageHeader, StatusPill } from "./components/ui";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
@@ -47,6 +47,22 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setMobileOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const pageDescriptions: Record<Section, string> = {
     "Overview": "A clear view of the work moving your business forward.",
     "Demand": "Understand where demand comes from and what turns attention into opportunity.",
@@ -85,7 +101,7 @@ export default function App() {
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
         {groups.map(group => (
           <div key={group} className="mb-5">
             <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#AAA6B0]">{group}</p>
@@ -93,7 +109,7 @@ export default function App() {
               {navigation.filter(item => item.group === group).map(item => {
                 const Icon = item.icon;
                 const selected = active === item.label;
-                return <button key={item.label} onClick={() => { setActive(item.label); setMobileOpen(false); }} className={`nav-item ${selected ? "nav-item-active" : ""}`}>
+                return <button key={item.label} onClick={() => { setActive(item.label); setMobileOpen(false); }} aria-current={selected ? "page" : undefined} className={`nav-item ${selected ? "nav-item-active" : ""}`}>
                   <Icon size={16} strokeWidth={selected ? 2 : 1.7}/>
                   <span>{item.label}</span>
                   {item.label === "Workflows" && <span className="ml-auto rounded-md bg-[#F4F2F6] px-1.5 py-0.5 text-[9px] text-[#82758F]">Soon</span>}
@@ -122,20 +138,20 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-line lg:block">{sidebar}</aside>
 
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
+      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
 
       <div className="min-h-screen lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
+            <button onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] text-muted"><span>Workspace</span><span className="text-[#C4C0C9]">/</span><span className="truncate text-ink">{active}</span></div>
               <p className="mt-0.5 hidden text-[10px] text-[#A09BA6] sm:block">Business execution, made clear.</p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <button onClick={() => setSearchOpen(v => !v)} className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-[11px] text-muted hover:bg-canvas sm:flex"><Search size={14}/>Search<span className="ml-3 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button>
-            <button onClick={() => setSearchOpen(v => !v)} className="rounded-lg p-2 text-muted hover:bg-canvas sm:hidden" aria-label="Search"><Search size={17}/></button>
+            <button onClick={() => setSearchOpen(v => !v)} aria-expanded={searchOpen} className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-[11px] text-muted hover:bg-canvas sm:flex"><Search size={14}/>Search<span className="ml-3 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button>
+            <button onClick={() => setSearchOpen(v => !v)} aria-expanded={searchOpen} className="rounded-lg p-2 text-muted hover:bg-canvas sm:hidden" aria-label="Search"><Search size={17}/></button>
             <button disabled className="relative cursor-default rounded-lg p-2 text-muted opacity-60" aria-label="Notifications unavailable until workspace setup"><Bell size={17}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B79BCF]"/></button>
             <div className="hidden h-7 w-px bg-line sm:block"/>
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E7E1ED] bg-[#F2EEF6] text-[11px] font-semibold text-[#725C89]">M</div>
