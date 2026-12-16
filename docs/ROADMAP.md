@@ -3,8 +3,8 @@
 - [x] Private GitHub repository
 - [x] Baseline product and engineering documentation
 - [ ] Confirm brand/domain/trademark availability
-- [ ] CI and suitable branch protections
-- [ ] Design tokens and frontend scaffold
+- [x] CI build verification (branch protection still needs configuration)
+- [x] Design tokens and frontend scaffold
 
 ## Phase 1 — Secure platform
 - [ ] Supabase project and environment separation
@@ -12,7 +12,7 @@
 - [ ] RLS and tenant-isolation tests
 - [ ] Shared data model and migrations
 - [ ] Audit/activity history
-- [ ] Responsive application shell
+- [x] Responsive application shell and initial navigation foundations (visual QA pending)
 
 ## Phase 2 — Shared execution core
 - [ ] Versioned event schema and persistence
