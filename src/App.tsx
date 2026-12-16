@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EmptyPanel, MetricCard, PageHeader } from "./components/ui";
+import { EmptyPanel, MetricCard, PageHeader, WorkspaceSetup } from "./components/ui";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   Building2, CalendarClock, ChevronDown, CircleHelp, CreditCard, FileText, Gauge,
@@ -171,7 +171,10 @@ export default function App() {
 
           {active === "Overview" ? (
             <>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-7">
+                <WorkspaceSetup />
+              </div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard label="Open opportunities" value="—" note="Connect or import records to begin" icon={Users}/>
                 <MetricCard label="Follow-ups requiring attention" value="—" note="Calculated from recorded activity" icon={CalendarClock}/>
                 <MetricCard label="Active delivery work" value="—" note="Based on project and task records" icon={BriefcaseBusiness}/>
@@ -220,10 +223,12 @@ export default function App() {
               </div>
               <div className="panel h-fit p-5">
                 <div className="flex items-center gap-2 text-[#78678D]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
-                <p className="mt-3 text-[12px] font-semibold text-ink">Foundation stage</p>
-                <p className="mt-1 text-[11px] leading-5 text-muted">We are establishing the design system and secure shared platform before activating this engine.</p>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#F0EEF3]"><div className="h-full w-[12%] rounded-full bg-[#9A83B4]"/></div>
-                <p className="mt-2 text-[9px] text-muted">Progress indicator is illustrative, not a measured completion metric.</p>
+                <p className="mt-3 text-[12px] font-semibold text-ink">Not active yet</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted">This engine will be activated after its data model, tenant permissions, core workflow and failure handling are implemented and tested.</p>
+                <div className="mt-4 rounded-lg border border-[#ECE9F0] bg-[#FCFBFD] px-3 py-2.5">
+                  <p className="text-[10px] font-semibold text-[#76658C]">Release requirement</p>
+                  <p className="mt-1 text-[10px] leading-4 text-muted">Working process · verified data · access controls · automated tests</p>
+                </div>
               </div>
             </div>
           )}
