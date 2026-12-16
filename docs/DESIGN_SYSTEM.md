@@ -31,7 +31,15 @@ Premium, calm, precise and operational. Meridian should feel like a mature busin
 Overview; Demand; Revenue & Customers; Operations; Cash; Intelligence; Workflows; Integrations; Team; Reports; Billing; Settings; AI Assistant (later). Platform administration is separate and must use server-side authorisation; hiding a route is not security.
 
 ## Core component inventory
-Application shell, sidebar, top bar, buttons, icon buttons, inputs, selects, date controls, tables, filters, search, tabs, dialogs, drawers, badges, charts, notifications, empty/loading/error states and evidence panels.
+Implemented shared primitives in `src/components/ui.tsx`:
+- `PageHeader` for consistent page hierarchy and workspace status.
+- `MetricCard` for clearly labelled business measures, including an accessible unavailable-data state.
+- `EmptyPanel` for honest, consistent no-data messaging.
+- `StatusPill` for restrained status presentation.
+
+The application shell currently includes responsive sidebar navigation, a mobile navigation dialog, keyboard dismissal with Escape, a Ctrl/Cmd+K search-panel shortcut and reusable engine navigation. These are interface foundations; workspace search is not connected to business records yet.
+
+Planned shared components include buttons, icon buttons, inputs, selects, date controls, tables, filters, tabs, dialogs, drawers, charts, notifications, loading/error states and evidence panels. Build these as real reusable components when the corresponding workflows are implemented.
 
 ## Data presentation rules
 - Never show invented live metrics, activity, customers, integrations or payment status.
