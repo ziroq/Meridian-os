@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyPanel, MetricCard, PageHeader, StatusPill } from "./components/ui";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   Building2, CalendarClock, ChevronDown, CircleHelp, CreditCard, FileText, Gauge,
@@ -37,34 +38,6 @@ function MeridianMark() {
         <path d="M5 23V9.5L11.1 17l4.9-7.5 4.9 7.5L27 9.5V23" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
         <path d="M5 26.5h22" stroke="#B9A5D5" strokeWidth="2" strokeLinecap="round"/>
       </svg>
-    </div>
-  );
-}
-
-function StatusPill({ children }: { children: string }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E9E5EF] bg-[#FAF9FC] px-2.5 py-1 text-[11px] font-medium text-[#76658C]"><span className="h-1.5 w-1.5 rounded-full bg-[#A18ABF]" />{children}</span>;
-}
-
-function MetricCard({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: typeof Gauge }) {
-  return (
-    <div className="panel min-w-0 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[12px] font-medium text-muted">{label}</p>
-        <span className="rounded-lg bg-[#F7F6F9] p-2 text-[#82728F]"><Icon size={16} strokeWidth={1.8}/></span>
-      </div>
-      <p className="mt-5 font-display text-[27px] font-semibold tracking-[-0.04em] text-ink">{value}</p>
-      <p className="mt-1 text-[11px] text-muted">{note}</p>
-    </div>
-  );
-}
-
-function EmptyPanel({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex min-h-[210px] flex-col items-center justify-center rounded-xl border border-dashed border-[#DEDCE4] bg-[#FCFCFD] px-6 py-8 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2EEF7] text-accent"><Activity size={18}/></div>
-      <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
-      <p className="mt-1 max-w-sm text-[12px] leading-5 text-muted">{description}</p>
-      <span className="mt-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#948A9F]">Awaiting workspace data</span>
     </div>
   );
 }
@@ -172,17 +145,13 @@ export default function App() {
         {searchOpen && <div className="border-b border-line bg-white px-4 py-3 sm:px-7"><div className="flex max-w-xl items-center gap-2 rounded-lg border border-line px-3 py-2"><Search size={15} className="text-muted"/><input autoFocus placeholder="Search workspace (available after setup)" className="w-full bg-transparent text-[12px] outline-none placeholder:text-[#AAA6B0]"/><button onClick={() => setSearchOpen(false)} className="text-muted"><X size={15}/></button></div></div>}
 
         <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <div className="eyebrow">Workspace overview</div>
-              <h1 className="mt-2 font-display text-[26px] font-semibold tracking-[-0.045em] text-[#24222B] sm:text-[31px]">{active}</h1>
-              <p className="mt-1.5 max-w-xl text-[12px] leading-5 text-muted">{pageDescriptions[active]}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <StatusPill>Foundation preview</StatusPill>
-              <span className="hidden text-[10px] text-[#A19DA6] sm:inline">No live business data connected</span>
-            </div>
-          </div>
+          <PageHeader
+            eyebrow={active === "Overview" ? "Workspace overview" : "Business engine"}
+            title={active}
+            description={pageDescriptions[active]}
+            status="Foundation preview"
+            supportingText="No live business data connected"
+          />
 
           {active === "Overview" ? (
             <>
