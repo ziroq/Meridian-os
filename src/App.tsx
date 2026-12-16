@@ -1,10 +1,9 @@
 import { useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
-  Building2, CalendarClock, CheckCircle2, ChevronDown, CircleHelp, Command,
-  CreditCard, FileText, Gauge, LayoutDashboard, LifeBuoy, Menu, Megaphone,
-  PanelLeftClose, Search, Settings2, ShieldCheck, Sparkles, Users, Workflow,
-  X, Wallet, Zap
+  Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
+  Building2, CalendarClock, ChevronDown, CircleHelp, CreditCard, FileText, Gauge,
+  LayoutDashboard, Menu, Megaphone, Search, Settings2, ShieldCheck, Sparkles,
+  Users, Workflow, X, Wallet, Zap
 } from "lucide-react";
 
 type Section = "Overview" | "Demand" | "Revenue & customers" | "Operations" | "Cash" | "Intelligence" | "Workflows" | "Integrations" | "Team" | "Reports" | "Settings";
@@ -103,7 +102,7 @@ export default function App() {
       </div>
 
       <div className="border-b border-line px-4 py-4">
-        <button className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left transition hover:bg-canvas">
+        <button disabled className="flex w-full cursor-default items-center gap-3 rounded-xl border border-line p-2.5 text-left opacity-90">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F0EDF4] text-[#79658F]"><Building2 size={16}/></div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] font-semibold text-ink">Your workspace</p>
@@ -164,7 +163,7 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={() => setSearchOpen(v => !v)} className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-[11px] text-muted hover:bg-canvas sm:flex"><Search size={14}/>Search<span className="ml-3 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button>
             <button onClick={() => setSearchOpen(v => !v)} className="rounded-lg p-2 text-muted hover:bg-canvas sm:hidden" aria-label="Search"><Search size={17}/></button>
-            <button className="relative rounded-lg p-2 text-muted hover:bg-canvas" aria-label="Notifications"><Bell size={17}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B79BCF]"/></button>
+            <button disabled className="relative cursor-default rounded-lg p-2 text-muted opacity-60" aria-label="Notifications unavailable until workspace setup"><Bell size={17}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B79BCF]"/></button>
             <div className="hidden h-7 w-px bg-line sm:block"/>
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E7E1ED] bg-[#F2EEF6] text-[11px] font-semibold text-[#725C89]">M</div>
           </div>
@@ -199,7 +198,7 @@ export default function App() {
                 <span className="hidden text-[10px] text-[#A09BA6] sm:block">Setup has not started</span>
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {engineCards.map((engine, index) => {
+                {engineCards.map((engine) => {
                   const Icon = engine.icon;
                   return <button key={engine.title} onClick={() => setActive(engine.title as Section)} className="panel group p-4 text-left transition hover:-translate-y-0.5 hover:border-[#D8D0E2] hover:shadow-md sm:p-5">
                     <div className="flex items-start justify-between">
