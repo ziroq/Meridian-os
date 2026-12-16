@@ -37,7 +37,7 @@ Implemented shared primitives in `src/components/ui.tsx`:
 - `EmptyPanel` for honest, consistent no-data messaging.
 - `StatusPill` for restrained status presentation.
 
-The application shell currently includes responsive sidebar navigation, a mobile navigation dialog, keyboard dismissal with Escape, a Ctrl/Cmd+K search-panel shortcut and reusable engine navigation. These are interface foundations; workspace search is not connected to business records yet.
+The application shell currently includes responsive sidebar navigation, a mobile navigation dialog with keyboard focus trapping, focus restoration and background scroll locking, keyboard dismissal with Escape, a Ctrl/Cmd+K search-panel shortcut and reusable engine navigation. These are interface foundations; workspace search is not connected to business records yet.
 
 Planned shared components include buttons, icon buttons, inputs, selects, date controls, tables, filters, tabs, dialogs, drawers, charts, notifications, loading/error states and evidence panels. Build these as real reusable components when the corresponding workflows are implemented.
 
