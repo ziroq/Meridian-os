@@ -1,18 +1,44 @@
 # Design System
-## Direction
-Premium, calm, precise and operational. Mature enterprise product, not a generic AI dashboard.
+
+## Product direction
+Premium, calm, precise and operational. Meridian should feel like a mature business operations product: clear information hierarchy, restrained visual language and high information quality. Avoid generic AI-dashboard styling, decorative gradients and ungrounded performance claims.
 
 ## Foundations
-Light theme; white canvas; restrained light-grey surfaces; charcoal text; restrained purple accent (explore #7457A6); Geist or Inter typography; consistent 4/8 spacing; 6–10px radii; subtle borders and minimal shadows.
+- Light theme with a white primary surface and a very light grey application canvas.
+- Charcoal primary text; muted secondary text; subtle neutral borders.
+- Restrained purple accent: `#7457A6`; accent surface: `#F1EDF7`.
+- DM Sans for interface text and Manrope for display headings, with system fallbacks.
+- 4px base spacing rhythm, primarily using 8px increments.
+- Small radii for controls; medium radii for panels; subtle shadows only where elevation communicates hierarchy.
+- Design tokens live in `tailwind.config.ts` and `src/index.css`. Do not introduce one-off colours without a reason.
 
-## UX standards
-Responsive mobile-to-desktop; accessible contrast; keyboard navigation; visible focus/hover/active/disabled/loading states; semantic controls; inline validation; useful errors; table search/sort/filter/pagination; empty/loading/error/success states; confirmation for destructive/consequential actions; undo where practical. Never rely on colour alone.
+## Interaction and accessibility
+- Every interactive element must have a meaningful action or be visibly and accessibly disabled.
+- Keyboard focus must remain visible; use the global focus-visible treatment.
+- Respect `prefers-reduced-motion`.
+- Use semantic buttons, labels and headings; do not rely on colour alone to communicate status.
+- Provide hover, focus, active, disabled, loading, empty, error and success states where relevant.
+- Confirm destructive or consequential actions; provide undo when practical.
+- Maintain readable contrast and usable touch targets on mobile.
 
-## Navigation
-Overview; Demand; Revenue & Customers; Operations; Cash; Intelligence; Workflows; Integrations; Team; Reports; Billing; Settings; AI Assistant (later). Platform administration is separate and requires server-side authorisation; a hidden route is not security.
+## Responsive behaviour
+- Mobile-first layouts; navigation collapses into a dismissible drawer.
+- Avoid horizontal page overflow at 320px.
+- Tables and dense operational views must provide a deliberate mobile treatment rather than simply shrinking desktop columns.
+- Keep primary actions visible and reachable at narrow widths.
 
-## Components
-Application shell, sidebar, top bar, buttons, inputs, selects, date controls, tables, filters, search, tabs, dialogs, drawers, badges, charts, notifications, empty/loading/error states and evidence panels.
+## Application navigation
+Overview; Demand; Revenue & Customers; Operations; Cash; Intelligence; Workflows; Integrations; Team; Reports; Billing; Settings; AI Assistant (later). Platform administration is separate and must use server-side authorisation; hiding a route is not security.
+
+## Core component inventory
+Application shell, sidebar, top bar, buttons, icon buttons, inputs, selects, date controls, tables, filters, search, tabs, dialogs, drawers, badges, charts, notifications, empty/loading/error states and evidence panels.
+
+## Data presentation rules
+- Never show invented live metrics, activity, customers, integrations or payment status.
+- Distinguish unavailable data from a genuine zero.
+- Show source, freshness and confidence for derived business signals.
+- Label forecasts and estimates as such, and explain their assumptions.
+- Make evidence inspectable wherever the product recommends an action.
 
 ## Quality gate
-Inspect mobile and desktop, typography, spacing, contrast, keyboard focus, realistic data density, loading/error/empty states and actual interactions. No fake live data.
+Before a screen is considered ready, inspect mobile and desktop layouts, typography, spacing, contrast, keyboard focus, realistic data density, empty/loading/error states and actual interactions. A visual placeholder must not imply that an unimplemented feature is operational.
