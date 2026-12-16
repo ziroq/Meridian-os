@@ -5,7 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "Geist", "ui-sans-serif", "system-ui", "sans-serif"]
+        sans: ["DM Sans", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Manrope", "DM Sans", "ui-sans-serif", "system-ui", "sans-serif"]
       },
       colors: {
         ink: "#20212A",
