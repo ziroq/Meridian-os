@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EmptyPanel, MetricCard, PageHeader, WorkspaceSetup } from "./components/ui";
 import {
   Activity, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
@@ -46,6 +46,8 @@ export default function App() {
   const [active, setActive] = useState<Section>("Overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileDialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -62,6 +64,49 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const dialog = mobileDialogRef.current;
+    if (!dialog) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const focusable = () => Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    );
+
+    document.body.style.overflow = "hidden";
+    focusable()[0]?.focus();
+
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", trapFocus);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", trapFocus);
+      menuButtonRef.current?.focus();
+    };
+  }, [mobileOpen]);
 
   const pageDescriptions: Record<Section, string> = {
     "Overview": "A clear view of the work moving your business forward.",
@@ -139,12 +184,12 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-line lg:block">{sidebar}</aside>
 
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
+      {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside ref={mobileDialogRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
 
       <div className="min-h-screen lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
+            <button ref={menuButtonRef} onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] text-muted"><span>Workspace</span><span className="text-[#C4C0C9]">/</span><span className="truncate text-ink">{active}</span></div>
               <p className="mt-0.5 hidden text-[10px] text-[#A09BA6] sm:block">Business execution, made clear.</p>
