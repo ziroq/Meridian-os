@@ -80,3 +80,47 @@ export function PageHeader({ eyebrow, title, description, status, supportingText
     </div>
   );
 }
+
+type SetupStep = { number: string; title: string; detail: string };
+
+const setupSteps: SetupStep[] = [
+  { number: "01", title: "Define your business", detail: "Organisation profile, services and team roles" },
+  { number: "02", title: "Bring in customer records", detail: "Import enquiries, customers and open opportunities" },
+  { number: "03", title: "Map delivery and cash", detail: "Set project stages, invoices and payment evidence" },
+  { number: "04", title: "Connect your tools", detail: "Add approved email, calendar and payment integrations" }
+];
+
+export function WorkspaceSetup() {
+  return (
+    <section className="panel overflow-hidden" aria-labelledby="workspace-setup-title">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-[#F2EEF7] px-2.5 py-1 text-[10px] font-semibold text-[#78638F]">Getting started</span>
+            <span className="text-[10px] text-muted">Setup has not started</span>
+          </div>
+          <h2 id="workspace-setup-title" className="mt-3 font-display text-[19px] font-semibold tracking-[-0.035em] text-ink">Build your business workspace</h2>
+          <p className="mt-2 max-w-lg text-[12px] leading-5 text-muted">Meridian needs a reliable operating record before it can identify bottlenecks or coordinate work. The setup sequence below is the foundation for your first complete agency workflow.</p>
+          <div className="mt-5 flex items-center gap-2 text-[10px] font-medium text-[#81778B]">
+            <ShieldCheck size={14} />
+            <span>Your data and connected accounts will remain isolated to your organisation.</span>
+          </div>
+        </div>
+        <div className="border-t border-line bg-[#FCFBFD] p-5 sm:p-6 lg:border-l lg:border-t-0">
+          <ol className="space-y-4">
+            {setupSteps.map(step => (
+              <li key={step.number} className="flex items-start gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E9E4EF] bg-white text-[10px] font-semibold text-[#88769A]">{step.number}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-ink">{step.title}</p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-muted">{step.detail}</p>
+                </div>
+                <span className="mt-0.5 shrink-0 text-[9px] font-medium text-[#9A95A1]">Planned</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
