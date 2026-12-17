@@ -138,7 +138,7 @@ export default function App() {
 
       <div className="border-b border-line px-4 py-4">
         <button disabled className="flex w-full cursor-default items-center gap-3 rounded-xl border border-line p-2.5 text-left opacity-90">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-[#A95738]"><Building2 size={16}/></div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-[#A64B31]"><Building2 size={16}/></div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] font-semibold text-ink">Your workspace</p>
             <p className="mt-0.5 text-[10px] text-muted">Workspace setup pending</p>
@@ -158,7 +158,7 @@ export default function App() {
                 return <button key={item.label} onClick={() => { setActive(item.label); setMobileOpen(false); }} aria-current={selected ? "page" : undefined} className={`nav-item ${selected ? "nav-item-active" : ""}`}>
                   <Icon size={16} strokeWidth={selected ? 2 : 1.7}/>
                   <span>{item.label}</span>
-                  {item.label === "Workflows" && <span className="ml-auto rounded-md bg-[#F8C0A9] px-1.5 py-0.5 text-[9px] text-[#A95738]">Soon</span>}
+                  {item.label === "Workflows" && <span className="ml-auto rounded-md bg-[#F8C0A9] px-1.5 py-0.5 text-[9px] text-[#A64B31]">Soon</span>}
                 </button>;
               })}
             </div>
@@ -168,7 +168,7 @@ export default function App() {
 
       <div className="border-t border-line p-3">
         <div className="rounded-xl bg-[#EAE5DD] p-3">
-          <div className="flex items-center gap-2 text-[#A95738]"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Built on evidence</span></div>
+          <div className="flex items-center gap-2 text-[#A64B31]"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Built on evidence</span></div>
           <p className="mt-1.5 text-[10px] leading-[1.55] text-muted">Business status will be based on connected records, not invented activity.</p>
         </div>
         <div className="mt-3 flex items-center gap-2 px-2 py-1.5">
@@ -363,14 +363,14 @@ export default function App() {
               <div className="space-y-4">
                 <section className="panel p-5 sm:p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8C0A9] text-[#A95738]"><Sparkles size={18}/></div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8C0A9] text-[#A64B31]"><Sparkles size={18}/></div>
                     <div><h2 className="text-[14px] font-semibold text-ink">{active} engine blueprint</h2><p className="mt-1 text-[11px] leading-5 text-muted">{selectedEngine ? selectedEngine.detail : "This workspace area is part of the Meridian platform foundation."} These capabilities are planned, not live features.</p></div>
                   </div>
                   {selectedEngine ? (
                     <div className="mt-6">
                       <h3 className="text-[11px] font-semibold text-ink">Planned capabilities</h3>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {selectedEngine.scope.map((item, index) => <div key={item} className="flex items-start gap-2.5 rounded-lg border border-[#C6C0B8] bg-[#EAE6DE] p-3"><span className="mt-0.5 text-[10px] font-semibold text-[#A95738]">0{index + 1}</span><span className="text-[11px] leading-5 text-[#403836]">{item}</span></div>)}
+                        {selectedEngine.scope.map((item, index) => <div key={item} className="flex items-start gap-2.5 rounded-lg border border-[#C6C0B8] bg-[#EAE6DE] p-3"><span className="mt-0.5 text-[10px] font-semibold text-[#A64B31]">0{index + 1}</span><span className="text-[11px] leading-5 text-[#403836]">{item}</span></div>)}
                       </div>
                       <h3 className="mt-6 text-[11px] font-semibold text-ink">Required business records</h3>
                       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -387,11 +387,11 @@ export default function App() {
                 </section>
               </div>
               <div className="panel h-fit p-5">
-                <div className="flex items-center gap-2 text-[#A95738]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
+                <div className="flex items-center gap-2 text-[#A64B31]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
                 <p className="mt-3 text-[12px] font-semibold text-ink">Not active yet</p>
                 <p className="mt-1 text-[11px] leading-5 text-muted">This engine will be activated after its data model, tenant permissions, core workflow and failure handling are implemented and tested.</p>
                 <div className="mt-4 rounded-lg border border-[#C6C0B8] bg-[#EAE6DE] px-3 py-2.5">
-                  <p className="text-[10px] font-semibold text-[#A95738]">Release requirement</p>
+                  <p className="text-[10px] font-semibold text-[#A64B31]">Release requirement</p>
                   <p className="mt-1 text-[10px] leading-4 text-muted">Working process · verified data · access controls · automated tests</p>
                 </div>
               </div>
