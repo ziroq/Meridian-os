@@ -4,15 +4,15 @@
 Meridian is a premium, warm, editorial business application. The interface should feel calm, intelligent, precise and operational. Its visual identity is built around warm ivory, parchment, soft off-white surfaces, charcoal typography and a distinctive burnt-orange accent. It must never default to a stark pure-white canvas or generic purple SaaS styling.
 
 ## Visual identity
-- Application canvas: warm ivory `#F7F5F0`.
-- Secondary surfaces: soft cream `#F1EEE7`.
-- Cards and elevated surfaces: warm white `#FFFEFC`, not blue-white.
-- Primary text: warm charcoal `#302B26`.
-- Secondary text: muted warm grey `#817A70`.
-- Signature accent: burnt orange `#C45F3D`; hover/strong accent `#A94E31`.
-- Accent background: soft peach `#F3E1D7`; secondary highlight `#E8B49B`.
-- Borders: warm stone `#E6E0D7`.
-- Do not introduce purple, cold blue-grey, pure-white page backgrounds, arbitrary gradients or one-off colours without a documented reason.
+- Application canvas: warm ivory `#F5F4F0`.
+- Secondary surfaces: soft cream `#EAE5DD`.
+- Cards and elevated surfaces: warm stone surface `#EEEAE3`, never pure white or blue-white.
+- Primary text: warm charcoal `#403836`.
+- Secondary text: muted warm grey `#756D67`.
+- Signature accent: burnt orange `#C7603C`; hover/strong accent `#A64B31`.
+- Accent background: soft peach `#F8C0A9`; secondary highlight `#E9A98F`.
+- Borders: warm stone `#C6C0B8`.
+- Do not introduce purple, cold blue-grey, pure-white surfaces, arbitrary gradients or one-off colours without a documented reason.
 
 ## Typography
 - Newsreader is the display/editorial serif: page titles, major section headings and selected brand moments.
