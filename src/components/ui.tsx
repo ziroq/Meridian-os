@@ -5,7 +5,7 @@ type StatusPillProps = { children: string };
 
 export function StatusPill({ children }: StatusPillProps) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C6C0B8] bg-[#EAE6DE] px-2.5 py-1 text-[11px] font-medium text-[#A95738]">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C6C0B8] bg-[#EAE6DE] px-2.5 py-1 text-[11px] font-medium text-[#A64B31]">
       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C7603C]" />
       {children}
     </span>
@@ -24,7 +24,7 @@ export function MetricCard({ label, value, note, icon: Icon }: MetricCardProps) 
     <section className="panel min-w-0 p-4 sm:p-5" aria-label={label}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] font-medium text-muted">{label}</p>
-        <span aria-hidden="true" className="rounded-lg bg-[#EAE5DD] p-2 text-[#A95738]">
+        <span aria-hidden="true" className="rounded-lg bg-[#EAE5DD] p-2 text-[#A64B31]">
           <Icon size={16} strokeWidth={1.8} />
         </span>
       </div>
@@ -96,7 +96,7 @@ export function WorkspaceSetup() {
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
         <div className="p-5 sm:p-6">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#F8C0A9] px-2.5 py-1 text-[10px] font-semibold text-[#A95738]">Getting started</span>
+            <span className="rounded-full bg-[#F8C0A9] px-2.5 py-1 text-[10px] font-semibold text-[#A64B31]">Getting started</span>
             <span className="text-[10px] text-muted">Setup has not started</span>
           </div>
           <h2 id="workspace-setup-title" className="mt-3 font-display text-[19px] font-semibold tracking-[-0.035em] text-ink">Build your business workspace</h2>
@@ -110,7 +110,7 @@ export function WorkspaceSetup() {
           <ol className="space-y-4">
             {setupSteps.map(step => (
               <li key={step.number} className="flex items-start gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#C6C0B8] bg-[#EEEAE3] text-[10px] font-semibold text-[#A95738]">{step.number}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#C6C0B8] bg-[#EEEAE3] text-[10px] font-semibold text-[#A64B31]">{step.number}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-semibold text-ink">{step.title}</p>
                   <p className="mt-0.5 text-[10px] leading-4 text-muted">{step.detail}</p>
