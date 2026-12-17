@@ -33,10 +33,10 @@ const engineCards = [
 
 function MeridianMark() {
   return (
-    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#272331] text-white shadow-sm">
+    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#302B26] text-white shadow-sm">
       <svg viewBox="0 0 32 32" className="h-[19px] w-[19px]" fill="none" aria-hidden="true">
         <path d="M5 23V9.5L11.1 17l4.9-7.5 4.9 7.5L27 9.5V23" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M5 26.5h22" stroke="#B9A5D5" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M5 26.5h22" stroke="#E8B49B" strokeWidth="2" strokeLinecap="round"/>
       </svg>
     </div>
   );
@@ -126,19 +126,19 @@ export default function App() {
   const selectedEngine = engineCards.find(engine => engine.title === active);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-surface">
       <div className="flex h-[72px] items-center gap-3 border-b border-line px-5">
         <MeridianMark />
         <div className="min-w-0">
-          <div className="font-display text-[17px] font-bold tracking-[-0.045em] text-[#292632]">meridian</div>
-          <div className="mt-[-2px] text-[9px] font-semibold uppercase tracking-[0.16em] text-[#9A95A2]">Business execution OS</div>
+          <div className="font-display text-[17px] font-bold tracking-[-0.045em] text-[#302B26]">meridian</div>
+          <div className="mt-[-2px] text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8A8177]">Business execution OS</div>
         </div>
         <button onClick={() => setMobileOpen(false)} className="ml-auto rounded-lg p-1.5 text-muted hover:bg-canvas lg:hidden" aria-label="Close navigation"><X size={17}/></button>
       </div>
 
       <div className="border-b border-line px-4 py-4">
         <button disabled className="flex w-full cursor-default items-center gap-3 rounded-xl border border-line p-2.5 text-left opacity-90">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F0EDF4] text-[#79658F]"><Building2 size={16}/></div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3E1D7] text-[#A95738]"><Building2 size={16}/></div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] font-semibold text-ink">Your workspace</p>
             <p className="mt-0.5 text-[10px] text-muted">Workspace setup pending</p>
@@ -150,7 +150,7 @@ export default function App() {
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
         {groups.map(group => (
           <div key={group} className="mb-5">
-            <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#AAA6B0]">{group}</p>
+            <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9A9288]">{group}</p>
             <div className="space-y-1">
               {navigation.filter(item => item.group === group).map(item => {
                 const Icon = item.icon;
@@ -158,7 +158,7 @@ export default function App() {
                 return <button key={item.label} onClick={() => { setActive(item.label); setMobileOpen(false); }} aria-current={selected ? "page" : undefined} className={`nav-item ${selected ? "nav-item-active" : ""}`}>
                   <Icon size={16} strokeWidth={selected ? 2 : 1.7}/>
                   <span>{item.label}</span>
-                  {item.label === "Workflows" && <span className="ml-auto rounded-md bg-[#F4F2F6] px-1.5 py-0.5 text-[9px] text-[#82758F]">Soon</span>}
+                  {item.label === "Workflows" && <span className="ml-auto rounded-md bg-[#F3E1D7] px-1.5 py-0.5 text-[9px] text-[#A95738]">Soon</span>}
                 </button>;
               })}
             </div>
@@ -167,8 +167,8 @@ export default function App() {
       </nav>
 
       <div className="border-t border-line p-3">
-        <div className="rounded-xl bg-[#F8F7FA] p-3">
-          <div className="flex items-center gap-2 text-[#78678D]"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Built on evidence</span></div>
+        <div className="rounded-xl bg-[#F1EEE7] p-3">
+          <div className="flex items-center gap-2 text-[#A95738]"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Built on evidence</span></div>
           <p className="mt-1.5 text-[10px] leading-[1.55] text-muted">Business status will be based on connected records, not invented activity.</p>
         </div>
         <div className="mt-3 flex items-center gap-2 px-2 py-1.5">
@@ -187,24 +187,24 @@ export default function App() {
       {mobileOpen && <div className="fixed inset-0 z-40 bg-[#17151D]/25 lg:hidden" role="presentation" onClick={() => setMobileOpen(false)}><aside ref={mobileDialogRef} id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Mobile navigation" className="h-full w-[min(290px,86vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
 
       <div className="min-h-screen lg:pl-[248px]">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
+        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <button ref={menuButtonRef} onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Open navigation"><Menu size={19}/></button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[11px] text-muted"><span>Workspace</span><span className="text-[#C4C0C9]">/</span><span className="truncate text-ink">{active}</span></div>
-              <p className="mt-0.5 hidden text-[10px] text-[#A09BA6] sm:block">Business execution, made clear.</p>
+              <div className="flex items-center gap-2 text-[11px] text-muted"><span>Workspace</span><span className="text-[#D3CCC2]">/</span><span className="truncate text-ink">{active}</span></div>
+              <p className="mt-0.5 hidden text-[10px] text-[#928A80] sm:block">Business execution, made clear.</p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={() => setSearchOpen(v => !v)} aria-expanded={searchOpen} className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-[11px] text-muted hover:bg-canvas sm:flex"><Search size={14}/>Search<span className="ml-3 rounded border border-line px-1 py-0.5 text-[9px]">⌘ K</span></button>
             <button onClick={() => setSearchOpen(v => !v)} aria-expanded={searchOpen} className="rounded-lg p-2 text-muted hover:bg-canvas sm:hidden" aria-label="Search"><Search size={17}/></button>
-            <button disabled className="relative cursor-default rounded-lg p-2 text-muted opacity-60" aria-label="Notifications unavailable until workspace setup"><Bell size={17}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#B79BCF]"/></button>
+            <button disabled className="relative cursor-default rounded-lg p-2 text-muted opacity-60" aria-label="Notifications unavailable until workspace setup"><Bell size={17}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#C45F3D]"/></button>
             <div className="hidden h-7 w-px bg-line sm:block"/>
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E7E1ED] bg-[#F2EEF6] text-[11px] font-semibold text-[#725C89]">M</div>
           </div>
         </header>
 
-        {searchOpen && <div className="border-b border-line bg-white px-4 py-3 sm:px-7"><div className="flex max-w-xl items-center gap-2 rounded-lg border border-line px-3 py-2"><Search size={15} className="text-muted"/><input autoFocus placeholder="Search workspace (available after setup)" className="w-full bg-transparent text-[12px] outline-none placeholder:text-[#AAA6B0]"/><button onClick={() => setSearchOpen(false)} className="text-muted"><X size={15}/></button></div></div>}
+        {searchOpen && <div className="border-b border-line bg-surface px-4 py-3 sm:px-7"><div className="flex max-w-xl items-center gap-2 rounded-lg border border-line px-3 py-2"><Search size={15} className="text-muted"/><input autoFocus placeholder="Search workspace (available after setup)" className="w-full bg-transparent text-[12px] outline-none placeholder:text-[#9A9288]"/><button onClick={() => setSearchOpen(false)} className="text-muted"><X size={15}/></button></div></div>}
 
         <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9">
           <PageHeader
@@ -229,31 +229,31 @@ export default function App() {
 
               <div className="mt-8 flex items-center justify-between gap-3">
                 <div><h2 className="text-[14px] font-semibold tracking-[-0.02em] text-ink">Your business engines</h2><p className="mt-1 text-[11px] text-muted">Five connected areas. One operating picture.</p></div>
-                <span className="hidden text-[10px] text-[#A09BA6] sm:block">Setup has not started</span>
+                <span className="hidden text-[10px] text-[#928A80] sm:block">Setup has not started</span>
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {engineCards.map((engine) => {
                   const Icon = engine.icon;
-                  return <button key={engine.title} onClick={() => setActive(engine.title as Section)} className="panel group p-4 text-left transition hover:-translate-y-0.5 hover:border-[#D8D0E2] hover:shadow-md sm:p-5">
+                  return <button key={engine.title} onClick={() => setActive(engine.title as Section)} className="panel group p-4 text-left transition hover:-translate-y-0.5 hover:border-[#E2BCA9] hover:shadow-md sm:p-5">
                     <div className="flex items-start justify-between">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F1F7] text-[#78638F]"><Icon size={17} strokeWidth={1.8}/></div>
-                      <span className="rounded-full border border-[#ECEAF0] px-2 py-1 text-[9px] font-medium text-[#98939F]">Not connected</span>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3E1D7] text-[#A95738]"><Icon size={17} strokeWidth={1.8}/></div>
+                      <span className="rounded-full border border-[#E6E0D7] px-2 py-1 text-[9px] font-medium text-[#8A8177]">Not connected</span>
                     </div>
                     <h3 className="mt-4 text-[13px] font-semibold text-ink">{engine.title}</h3>
-                    <p className="mt-1 text-[11px] text-[#777583]">{engine.subtitle}</p>
-                    <p className="mt-3 border-t border-[#F0EFF2] pt-3 text-[10px] leading-4 text-[#9995A0]">{engine.detail}</p>
-                    <div className="mt-3 flex items-center gap-1 text-[10px] font-semibold text-[#806A99] opacity-0 transition group-hover:opacity-100">Open engine <ArrowUpRight size={12}/></div>
+                    <p className="mt-1 text-[11px] text-[#817A70]">{engine.subtitle}</p>
+                    <p className="mt-3 border-t border-[#E6E0D7] pt-3 text-[10px] leading-4 text-[#8A8177]">{engine.detail}</p>
+                    <div className="mt-3 flex items-center gap-1 text-[10px] font-semibold text-[#A95738] opacity-0 transition group-hover:opacity-100">Open engine <ArrowUpRight size={12}/></div>
                   </button>;
                 })}
               </div>
 
               <div className="mt-7 grid gap-3 xl:grid-cols-[1.35fr_0.65fr]">
                 <div className="panel p-5">
-                  <div className="flex items-center justify-between"><div><h2 className="text-[13px] font-semibold text-ink">Business activity</h2><p className="mt-1 text-[10px] text-muted">A shared timeline across your five engines</p></div><Activity size={16} className="text-[#9A8FA5]"/></div>
+                  <div className="flex items-center justify-between"><div><h2 className="text-[13px] font-semibold text-ink">Business activity</h2><p className="mt-1 text-[10px] text-muted">A shared timeline across your five engines</p></div><Activity size={16} className="text-[#A95738]"/></div>
                   <div className="mt-5"><EmptyPanel title="Your activity will appear here" description="Once your workspace is connected, important events from acquisition, sales, delivery and cash will be recorded in one timeline."/></div>
                 </div>
                 <div className="panel p-5">
-                  <div className="flex items-center justify-between"><div><h2 className="text-[13px] font-semibold text-ink">Execution health</h2><p className="mt-1 text-[10px] text-muted">Evidence-backed operational signals</p></div><ShieldCheck size={16} className="text-[#9A8FA5]"/></div>
+                  <div className="flex items-center justify-between"><div><h2 className="text-[13px] font-semibold text-ink">Execution health</h2><p className="mt-1 text-[10px] text-muted">Evidence-backed operational signals</p></div><ShieldCheck size={16} className="text-[#A95738]"/></div>
                   <div className="mt-5"><EmptyPanel title="No signals yet" description="We will surface overdue actions and process gaps when real business records are available."/></div>
                 </div>
               </div>
@@ -263,18 +263,18 @@ export default function App() {
               <div className="space-y-4">
                 <section className="panel p-5 sm:p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2EEF7] text-[#79658F]"><Sparkles size={18}/></div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3E1D7] text-[#A95738]"><Sparkles size={18}/></div>
                     <div><h2 className="text-[14px] font-semibold text-ink">{active} engine blueprint</h2><p className="mt-1 text-[11px] leading-5 text-muted">{selectedEngine ? selectedEngine.detail : "This workspace area is part of the Meridian platform foundation."} These capabilities are planned, not live features.</p></div>
                   </div>
                   {selectedEngine ? (
                     <div className="mt-6">
                       <h3 className="text-[11px] font-semibold text-ink">Planned capabilities</h3>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {selectedEngine.scope.map((item, index) => <div key={item} className="flex items-start gap-2.5 rounded-lg border border-[#EEEAF2] bg-[#FCFBFD] p-3"><span className="mt-0.5 text-[10px] font-semibold text-[#8B789E]">0{index + 1}</span><span className="text-[11px] leading-5 text-[#555260]">{item}</span></div>)}
+                        {selectedEngine.scope.map((item, index) => <div key={item} className="flex items-start gap-2.5 rounded-lg border border-[#E6E0D7] bg-[#FBF9F5] p-3"><span className="mt-0.5 text-[10px] font-semibold text-[#A95738]">0{index + 1}</span><span className="text-[11px] leading-5 text-[#51483F]">{item}</span></div>)}
                       </div>
                       <h3 className="mt-6 text-[11px] font-semibold text-ink">Required business records</h3>
                       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {selectedEngine.records.map(item => <li key={item} className="flex items-start gap-2 text-[11px] leading-5 text-muted"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#A18ABF]"/>{item}</li>)}
+                        {selectedEngine.records.map(item => <li key={item} className="flex items-start gap-2 text-[11px] leading-5 text-muted"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C45F3D]"/>{item}</li>)}
                       </ul>
                     </div>
                   ) : (
@@ -287,18 +287,18 @@ export default function App() {
                 </section>
               </div>
               <div className="panel h-fit p-5">
-                <div className="flex items-center gap-2 text-[#78678D]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
+                <div className="flex items-center gap-2 text-[#A95738]"><BookOpen size={15}/><span className="text-[11px] font-semibold">Build status</span></div>
                 <p className="mt-3 text-[12px] font-semibold text-ink">Not active yet</p>
                 <p className="mt-1 text-[11px] leading-5 text-muted">This engine will be activated after its data model, tenant permissions, core workflow and failure handling are implemented and tested.</p>
-                <div className="mt-4 rounded-lg border border-[#ECE9F0] bg-[#FCFBFD] px-3 py-2.5">
-                  <p className="text-[10px] font-semibold text-[#76658C]">Release requirement</p>
+                <div className="mt-4 rounded-lg border border-[#E6E0D7] bg-[#FBF9F5] px-3 py-2.5">
+                  <p className="text-[10px] font-semibold text-[#A95738]">Release requirement</p>
                   <p className="mt-1 text-[10px] leading-4 text-muted">Working process · verified data · access controls · automated tests</p>
                 </div>
               </div>
             </div>
           )}
 
-          <footer className="mt-10 flex flex-col justify-between gap-2 border-t border-[#E9E7EC] pt-4 text-[10px] text-[#A19DA6] sm:flex-row">
+          <footer className="mt-10 flex flex-col justify-between gap-2 border-t border-[#E6E0D7] pt-4 text-[10px] text-[#8A8177] sm:flex-row">
             <span>Meridian · Business Execution OS</span>
             <span>Foundation preview · No customer data connected</span>
           </footer>
