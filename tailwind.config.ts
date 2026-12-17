@@ -22,7 +22,7 @@ export default {
         peach: "#E9A98F"
       },
       boxShadow: {
-        panel: "0 1px 2px rgba(48, 43, 38, 0.035), 0 8px 24px rgba(48, 43, 38, 0.035)"
+        panel: "0 1px 2px rgba(64, 56, 54, 0.035), 0 8px 24px rgba(64, 56, 54, 0.035)"
       }
     }
   },
