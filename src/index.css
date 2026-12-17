@@ -6,23 +6,23 @@
 
 :root {
   font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  color: #302B26;
-  background: #F7F5F0;
+  color: #403836;
+  background: #F5F4F0;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --meridian-ink: #302B26;
-  --meridian-muted: #817A70;
-  --meridian-line: #E6E0D7;
-  --meridian-canvas: #F7F5F0;
-  --meridian-surface: #FFFEFC;
-  --meridian-surface-soft: #F1EEE7;
-  --meridian-accent: #C45F3D;
-  --meridian-accent-hover: #A94E31;
-  --meridian-accent-soft: #F3E1D7;
-  --meridian-peach: #E8B49B;
+  --meridian-ink: #403836;
+  --meridian-muted: #756D67;
+  --meridian-line: #C6C0B8;
+  --meridian-canvas: #F5F4F0;
+  --meridian-surface: #EEEAE3;
+  --meridian-surface-soft: #EAE5DD;
+  --meridian-accent: #C7603C;
+  --meridian-accent-hover: #A64B31;
+  --meridian-accent-soft: #F8C0A9;
+  --meridian-peach: #E9A98F;
   --meridian-focus: rgba(196, 95, 61, 0.34);
   --meridian-radius-sm: 7px;
   --meridian-radius-md: 10px;
@@ -61,12 +61,12 @@ input::placeholder, textarea::placeholder { color: #A59D92; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #D8D0C5;
+  background: #C6C0B8;
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: #BDB2A5; }
+::-webkit-scrollbar-thumb:hover { background-color: #A79D92; }
 
 @layer components {
   .panel {
@@ -79,7 +79,7 @@ input::placeholder, textarea::placeholder { color: #A59D92; }
   }
 
   .nav-item {
-    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#726B63] transition-colors hover:bg-[#F1EEE7] hover:text-ink;
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#6C625C] transition-colors hover:bg-[#EAE5DD] hover:text-ink;
   }
 
   .nav-item-active {
