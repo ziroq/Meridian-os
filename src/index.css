@@ -1,25 +1,29 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #20212a;
-  background: #f8f8fa;
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  color: #302B26;
+  background: #F7F5F0;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --meridian-ink: #20212a;
-  --meridian-muted: #737583;
-  --meridian-line: #e9e9ee;
-  --meridian-canvas: #f8f8fa;
-  --meridian-accent: #7457a6;
-  --meridian-accent-soft: #f1edf7;
-  --meridian-focus: rgba(116, 87, 166, 0.38);
+  --meridian-ink: #302B26;
+  --meridian-muted: #817A70;
+  --meridian-line: #E6E0D7;
+  --meridian-canvas: #F7F5F0;
+  --meridian-surface: #FFFEFC;
+  --meridian-surface-soft: #F1EEE7;
+  --meridian-accent: #C45F3D;
+  --meridian-accent-hover: #A94E31;
+  --meridian-accent-soft: #F3E1D7;
+  --meridian-peach: #E8B49B;
+  --meridian-focus: rgba(196, 95, 61, 0.34);
   --meridian-radius-sm: 7px;
   --meridian-radius-md: 10px;
   --meridian-radius-lg: 14px;
@@ -31,40 +35,42 @@ html {
   min-width: 320px;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
+  background: var(--meridian-canvas);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--meridian-canvas);
 }
 
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 input, textarea, select { color: var(--meridian-ink); }
-input::placeholder, textarea::placeholder { color: #a5a2ac; }
+input::placeholder, textarea::placeholder { color: #A59D92; }
 
 :focus-visible {
   outline: 3px solid var(--meridian-focus);
   outline-offset: 2px;
 }
 
-::selection { background: #e9e1f3; color: #3d2c59; }
+::selection { background: #F0D7CA; color: #5B3022; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #d9d6df;
+  background: #D8D0C5;
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: #bcb6c8; }
+::-webkit-scrollbar-thumb:hover { background-color: #BDB2A5; }
 
 @layer components {
   .panel {
-    @apply rounded-xl border border-line bg-white shadow-panel;
+    @apply rounded-xl border border-line bg-surface shadow-panel;
     transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
@@ -73,11 +79,11 @@ input::placeholder, textarea::placeholder { color: #a5a2ac; }
   }
 
   .nav-item {
-    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#777985] transition-colors hover:bg-[#F7F6F9] hover:text-ink;
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#726B63] transition-colors hover:bg-[#F1EEE7] hover:text-ink;
   }
 
   .nav-item-active {
-    @apply bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent;
+    @apply bg-accent-soft text-accent-strong hover:bg-accent-soft hover:text-accent-strong;
   }
 }
 
