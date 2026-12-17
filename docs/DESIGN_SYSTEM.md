@@ -1,16 +1,32 @@
-# Design System
+# Meridian Design System
 
 ## Product direction
-Premium, calm, precise and operational. Meridian should feel like a mature business operations product: clear information hierarchy, restrained visual language and high information quality. Avoid generic AI-dashboard styling, decorative gradients and ungrounded performance claims.
+Meridian is a premium, warm, editorial business application. The interface should feel calm, intelligent, precise and operational. Its visual identity is built around warm ivory, parchment, soft off-white surfaces, charcoal typography and a distinctive burnt-orange accent. It must never default to a stark pure-white canvas or generic purple SaaS styling.
+
+## Visual identity
+- Application canvas: warm ivory `#F7F5F0`.
+- Secondary surfaces: soft cream `#F1EEE7`.
+- Cards and elevated surfaces: warm white `#FFFEFC`, not blue-white.
+- Primary text: warm charcoal `#302B26`.
+- Secondary text: muted warm grey `#817A70`.
+- Signature accent: burnt orange `#C45F3D`; hover/strong accent `#A94E31`.
+- Accent background: soft peach `#F3E1D7`; secondary highlight `#E8B49B`.
+- Borders: warm stone `#E6E0D7`.
+- Do not introduce purple, cold blue-grey, pure-white page backgrounds, arbitrary gradients or one-off colours without a documented reason.
+
+## Typography
+- Newsreader is the display/editorial serif: page titles, major section headings and selected brand moments.
+- Instrument Sans is the interface typeface: navigation, controls, labels, body copy, tables and data.
+- JetBrains Mono is reserved for technical metadata, identifiers and system events.
+- These are open, readily available typefaces chosen to create a distinctive editorial feel. They are not Anthropic's proprietary fonts.
+- Keep hierarchy restrained. Do not use serif for dense tables or small controls.
 
 ## Foundations
-- Light theme with a white primary surface and a very light grey application canvas.
-- Charcoal primary text; muted secondary text; subtle neutral borders.
-- Restrained purple accent: `#7457A6`; accent surface: `#F1EDF7`.
-- DM Sans for interface text and Manrope for display headings, with system fallbacks.
 - 4px base spacing rhythm, primarily using 8px increments.
 - Small radii for controls; medium radii for panels; subtle shadows only where elevation communicates hierarchy.
-- Design tokens live in `tailwind.config.ts` and `src/index.css`. Do not introduce one-off colours without a reason.
+- Orange is reserved for primary actions, active navigation, important highlights and meaningful signals. Do not make every icon orange.
+- Use soft peach for secondary emphasis, chart accents and selected states.
+- Tokens live in `tailwind.config.ts` and `src/index.css`. Components should use tokens rather than inventing local colour values.
 
 ## Interaction and accessibility
 - Every interactive element must have a meaningful action or be visibly and accessibly disabled.
@@ -36,8 +52,9 @@ Implemented shared primitives in `src/components/ui.tsx`:
 - `MetricCard` for clearly labelled business measures, including an accessible unavailable-data state.
 - `EmptyPanel` for honest, consistent no-data messaging.
 - `StatusPill` for restrained status presentation.
+- `WorkspaceSetup` for the first-time workspace foundation sequence.
 
-The application shell currently includes responsive sidebar navigation, a mobile navigation dialog with keyboard focus trapping, focus restoration and background scroll locking, keyboard dismissal with Escape, a Ctrl/Cmd+K search-panel shortcut and reusable engine navigation. These are interface foundations; workspace search is not connected to business records yet.
+The application shell includes responsive sidebar navigation, a mobile navigation dialog with keyboard focus trapping, focus restoration and background scroll locking, keyboard dismissal with Escape, a Ctrl/Cmd+K search-panel shortcut and reusable engine navigation. Workspace search is not connected to business records yet.
 
 Planned shared components include buttons, icon buttons, inputs, selects, date controls, tables, filters, tabs, dialogs, drawers, charts, notifications, loading/error states and evidence panels. Build these as real reusable components when the corresponding workflows are implemented.
 
