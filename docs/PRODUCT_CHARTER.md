@@ -6,7 +6,7 @@ Make running a business simpler by connecting demand, revenue conversion, delive
 Help a business see what is happening, identify what is stuck, coordinate the next authorised action and verify the outcome across its operating pipeline.
 
 ## Initial customer
-Small digital, marketing and web-design agencies. Validate with this segment before expanding to other industries.
+Businesses across industries and regions. The platform architecture is multi-tenant, multi-currency and localisation-ready from the beginning. Validate with a deliberately small set of design partners representing different operating models and at least two regions; do not claim every industry workflow is supported at launch.
 
 ## Five engines
 1. **Demand:** paid ads; organic social; SEO/search; measurable AI-search visibility; content; outbound email/DM/prospecting; referrals; lead capture; source attribution.
@@ -28,7 +28,7 @@ Evidence before inference; human approval for consequential actions; persistent 
 Do not recreate search engines, social networks, ad networks, banks, payment processors, full general ledgers or every specialist vertical tool. Integrate established providers. Never guarantee revenue increases.
 
 ## Pricing hypotheses (unvalidated USD)
-Free; Launch $99/month; Growth $299/month; Scale $799/month; Enterprise custom, proposed from $2,000/month. Validate willingness to pay, usage limits, margins, taxes and provider costs before launch.
+Free; Launch $99/month; Growth $249/month; Scale $750/month; Enterprise $2,000/month. Validate willingness to pay, usage limits, margins, taxes and provider costs before launch.
 
 ## Validation
 Pilot with agencies using authorised data. Record baseline and post-deployment outcomes: follow-up coverage, time saved, workflow completion, delivery visibility, payment visibility, retention and willingness to pay.
