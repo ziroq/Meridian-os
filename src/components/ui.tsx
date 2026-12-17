@@ -5,8 +5,8 @@ type StatusPillProps = { children: string };
 
 export function StatusPill({ children }: StatusPillProps) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E0D7] bg-[#FBF9F5] px-2.5 py-1 text-[11px] font-medium text-[#A95738]">
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C45F3D]" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C6C0B8] bg-[#EAE6DE] px-2.5 py-1 text-[11px] font-medium text-[#A95738]">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C7603C]" />
       {children}
     </span>
   );
@@ -24,7 +24,7 @@ export function MetricCard({ label, value, note, icon: Icon }: MetricCardProps) 
     <section className="panel min-w-0 p-4 sm:p-5" aria-label={label}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] font-medium text-muted">{label}</p>
-        <span aria-hidden="true" className="rounded-lg bg-[#F1EEE7] p-2 text-[#A95738]">
+        <span aria-hidden="true" className="rounded-lg bg-[#EAE5DD] p-2 text-[#A95738]">
           <Icon size={16} strokeWidth={1.8} />
         </span>
       </div>
@@ -40,13 +40,13 @@ type EmptyPanelProps = { title: string; description: string };
 
 export function EmptyPanel({ title, description }: EmptyPanelProps) {
   return (
-    <div className="flex min-h-[210px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E0D7] bg-[#FBF9F5] px-6 py-8 text-center">
-      <div aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3E1D7] text-accent">
+    <div className="flex min-h-[210px] flex-col items-center justify-center rounded-xl border border-dashed border-[#C6C0B8] bg-[#EAE6DE] px-6 py-8 text-center">
+      <div aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8C0A9] text-accent">
         <Activity size={18} />
       </div>
       <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
       <p className="mt-1 max-w-sm text-[12px] leading-5 text-muted">{description}</p>
-      <span className="mt-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A8177]">
+      <span className="mt-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#81746E]">
         Awaiting workspace data
       </span>
     </div>
@@ -66,7 +66,7 @@ export function PageHeader({ eyebrow, title, description, status, supportingText
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         <div className="eyebrow">{eyebrow}</div>
-        <h1 className="mt-2 font-display text-[26px] font-semibold tracking-[-0.045em] text-[#302B26] sm:text-[31px]">
+        <h1 className="mt-2 font-display text-[26px] font-semibold tracking-[-0.045em] text-[#403836] sm:text-[31px]">
           {title}
         </h1>
         <p className="mt-1.5 max-w-xl text-[12px] leading-5 text-muted">{description}</p>
@@ -74,7 +74,7 @@ export function PageHeader({ eyebrow, title, description, status, supportingText
       {(status || supportingText) && (
         <div className="flex items-center gap-2">
           {status && <StatusPill>{status}</StatusPill>}
-          {supportingText && <span className="hidden text-[10px] text-[#8A8177] sm:inline">{supportingText}</span>}
+          {supportingText && <span className="hidden text-[10px] text-[#81746E] sm:inline">{supportingText}</span>}
         </div>
       )}
     </div>
@@ -96,26 +96,26 @@ export function WorkspaceSetup() {
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
         <div className="p-5 sm:p-6">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#F3E1D7] px-2.5 py-1 text-[10px] font-semibold text-[#A95738]">Getting started</span>
+            <span className="rounded-full bg-[#F8C0A9] px-2.5 py-1 text-[10px] font-semibold text-[#A95738]">Getting started</span>
             <span className="text-[10px] text-muted">Setup has not started</span>
           </div>
           <h2 id="workspace-setup-title" className="mt-3 font-display text-[19px] font-semibold tracking-[-0.035em] text-ink">Build your business workspace</h2>
           <p className="mt-2 max-w-lg text-[12px] leading-5 text-muted">Meridian needs a reliable operating record before it can identify bottlenecks or coordinate work. The setup sequence below is the foundation for your first complete agency workflow.</p>
-          <div className="mt-5 flex items-center gap-2 text-[10px] font-medium text-[#817A70]">
+          <div className="mt-5 flex items-center gap-2 text-[10px] font-medium text-[#756D67]">
             <ShieldCheck size={14} />
             <span>Your data and connected accounts will remain isolated to your organisation.</span>
           </div>
         </div>
-        <div className="border-t border-line bg-[#FBF9F5] p-5 sm:p-6 lg:border-l lg:border-t-0">
+        <div className="border-t border-line bg-[#EAE6DE] p-5 sm:p-6 lg:border-l lg:border-t-0">
           <ol className="space-y-4">
             {setupSteps.map(step => (
               <li key={step.number} className="flex items-start gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E6E0D7] bg-white text-[10px] font-semibold text-[#A95738]">{step.number}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#C6C0B8] bg-[#EEEAE3] text-[10px] font-semibold text-[#A95738]">{step.number}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-semibold text-ink">{step.title}</p>
                   <p className="mt-0.5 text-[10px] leading-4 text-muted">{step.detail}</p>
                 </div>
-                <span className="mt-0.5 shrink-0 text-[9px] font-medium text-[#8A8177]">Planned</span>
+                <span className="mt-0.5 shrink-0 text-[9px] font-medium text-[#81746E]">Planned</span>
               </li>
             ))}
           </ol>
