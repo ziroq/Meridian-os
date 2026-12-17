@@ -22,7 +22,7 @@
 - [ ] Evidence records and completion states
 - [ ] Integration connection framework
 
-## Phase 3 — Complete first agency journey
+## Phase 3 — Complete first cross-region customer-to-cash journey
 - [ ] Enquiry/source capture and assignment
 - [ ] Response monitoring and qualification
 - [ ] Opportunity, proposal and follow-up tracking
