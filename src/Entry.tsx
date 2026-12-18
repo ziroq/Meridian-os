@@ -237,7 +237,7 @@ function PublicExperience({
               <p className="mt-5 text-[9px] font-semibold uppercase tracking-[.16em] text-[#A64B31]">{copy?.eyebrow}</p>
               <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold tracking-[-.035em] sm:text-3xl">{copy?.title}</h2>
               <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{copy?.description}</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map((action,index)=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#F5F4F0] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#A64B31]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Available in the connected workspace.</p></div></div>)}</div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#F5F4F0] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#A64B31]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Available in the connected workspace.</p></div></div>)}</div>
               <div className="mt-6 rounded-lg border border-[#D8D1C8] bg-[#F5F4F0] p-4"><p className="text-[11px] font-semibold">You are viewing the product preview</p><p className="mt-1 text-[11px] leading-5 text-muted">No business records are being created or changed here. Create your workspace to configure this area with your own data.</p><button onClick={onStart} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#C7603C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#A64B31]">Create your workspace <ArrowRight size={14}/></button></div>
             </section>
           )}
@@ -272,11 +272,12 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
 
   async function submit(event:FormEvent) {
     event.preventDefault();
-    if (!supabase) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
     await withBusy(async()=>{
       if (mode==="signup") {
         if (name.trim().length<2) { setError("Enter your name to continue."); return; }
-        const {data,error:authError}=await supabase.auth.signUp({
+        const {data,error:authError}=await client.auth.signUp({
           email:email.trim(),
           password,
           options:{emailRedirectTo:window.location.origin,data:{full_name:name.trim()}}
@@ -285,7 +286,7 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
         if (data.session) setMessage("Your account is ready. Opening your workspace…");
         else { setMessage("Check your inbox for Meridian's confirmation email. After confirming, you'll return to your workspace."); setMode("signin"); }
       } else {
-        const {error:authError}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+        const {error:authError}=await client.auth.signInWithPassword({email:email.trim(),password});
         if (authError) throw authError;
         setMessage("Signed in. Opening your workspace…");
       }
@@ -293,9 +294,10 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
   }
 
   async function googleSignIn() {
-    if (!supabase) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
     await withBusy(async()=>{
-      const {error:authError}=await supabase.auth.signInWithOAuth({
+      const {error:authError}=await client.auth.signInWithOAuth({
         provider:"google",
         options:{redirectTo:window.location.origin}
       });
@@ -304,10 +306,11 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
   }
 
   async function resetPassword() {
-    if (!supabase) { setError("Account access is temporarily unavailable."); return; }
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable."); return; }
     if (!email.trim()) { setError("Enter your email address first."); return; }
     await withBusy(async()=>{
-      const {error:authError}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});
+      const {error:authError}=await client.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});
       if (authError) throw authError;
       setMessage("If an account exists for that address, a password recovery email will arrive shortly.");
     });
