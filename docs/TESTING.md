@@ -1,0 +1,19 @@
+# Meridian Test and Verification Plan
+
+## Current verification status
+- Supabase migrations: applied successfully to the designated Meridian project.
+- Public schema: inspected after migration; verify all tables have RLS enabled.
+- Frontend: source updates committed to GitHub. A production build and browser QA are still required; do not claim a successful build until CI/Netlify reports it.
+
+## Required automated tests
+1. Authentication: sign-up, email confirmation, sign-in, sign-out, expired session and recovery.
+2. Tenant isolation: user A cannot select, insert, update or delete user B's organisation records.
+3. Membership: creator can establish their own owner membership; non-members cannot join themselves; users cannot escalate roles.
+4. Referential integrity: reject cross-tenant customer, project, invoice, quote and payment references.
+5. Events/audit: create/update/delete writes one audit row; client cannot forge or mutate audit rows; event idempotency is enforced.
+6. Workflow queue: duplicate idempotency key is rejected; attempts and status transitions are bounded; expired leases are recoverable by a worker.
+7. Money: currencies remain grouped; amount paid cannot exceed invoice total; due-date and status calculations use explicit dates.
+8. UI: 320px mobile, tablet and desktop; keyboard access; loading, empty, error and success states.
+
+## Manual pilot checks
+Use a test workspace and synthetic records only. Confirm that customer creation, invoice creation, outstanding balance and overdue calculations agree with database rows. Test two separate users in two separate workspaces before loading any real customer data.
