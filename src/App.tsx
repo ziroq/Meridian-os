@@ -1,9 +1,10 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Building2,
-  CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard,
-  LoaderCircle, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Users,
+  CheckCircle2, ChevronDown, FileText, LayoutDashboard,
+  LoaderCircle, LogOut, Menu, Plus, Settings2, ShieldCheck, Users,
   Wallet, Workflow, X
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -169,7 +170,7 @@ export default function App() {
   }
 
   async function addInvoice(event: FormEvent) {
-    event.preventDefault(); if (!supabase || !workspace || !session || !invoiceCustomer || !invoiceNumber.trim() || Number(invoiceAmount) <= 0) return;
+    event.preventDefault(); if (!supabase || !workspace || !session || !invoiceCustomer || !invoiceNumber.trim() || !Number.isFinite(Number(invoiceAmount)) || Number(invoiceAmount) <= 0) return;
     setSaving(true); setError("");
     const amount = Number(invoiceAmount);
     const { error: insertError } = await supabase.from("invoices").insert({
@@ -269,7 +270,7 @@ export default function App() {
   );
 }
 
-function Metric({label,value,note,icon}:{label:string;value:string;note:string;icon:React.ReactNode}) {
+function Metric({label,value,note,icon}:{label:string;value:string;note:string;icon:ReactNode}) {
   return <section className="panel p-4"><div className="flex items-start justify-between gap-2"><p className="text-xs text-muted">{label}</p><span className="rounded-lg bg-surface-soft p-2 text-accent-strong">{icon}</span></div><p className="mt-5 break-words font-display text-2xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{note}</p></section>;
 }
 function Empty({text}:{text:string}) { return <div className="py-7 text-center text-xs leading-5 text-muted">{text}</div>; }
