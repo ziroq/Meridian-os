@@ -27,3 +27,9 @@
 ## ADR-006 — Warm editorial interface
 **Decision:** Use Newsreader for display headings, Instrument Sans for product UI, and JetBrains Mono for technical metadata. Use warm ivory, stone, charcoal and burnt orange; avoid pure-white surfaces and purple.
 **Reason:** A calm, premium visual language inspired by Claude's restrained warmth, without copying proprietary assets or fonts.
+
+
+## ADR-007 — Environment-aware email confirmation redirects
+**Decision:** Signup supplies the current application origin as Supabase Auth's `emailRedirectTo`; production and approved preview origins must also be allow-listed in Supabase Auth.
+**Reason:** Confirmation links must return users to the deployed product, never to a developer's localhost address.
+**Consequence:** Auth redirect configuration is a deployment requirement and must be tested using a fresh signup on the production domain.
