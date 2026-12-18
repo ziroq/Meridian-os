@@ -214,7 +214,7 @@ export default function App() {
       <div className="border-b border-line p-4">
         <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas p-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-accent-strong"><Building2 size={16}/></div>
-          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{workspace?.name ?? "No workspace"}</p><p className="text-[10px] text-muted">{workspace ? workspace.role + " · " + workspace.default_currency : "Setup required"}</p></div>
+          <div className="min-w-0 flex-1"><select aria-label="Switch workspace" value={workspace?.id ?? ""} onChange={e=>setWorkspace(workspaces.find(item=>item.id===e.target.value) ?? null)} className="w-full truncate bg-transparent text-xs font-semibold outline-none">{workspaces.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><p className="text-[10px] text-muted">{workspace ? workspace.role + " · " + workspace.default_currency : "Setup required"}</p></div>
           <ChevronDown size={14} className="text-muted"/>
         </div>
       </div>
