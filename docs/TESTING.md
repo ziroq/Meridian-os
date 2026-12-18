@@ -3,7 +3,10 @@
 ## Current verification status
 - Supabase migrations: applied successfully to the designated Meridian project.
 - Public schema: inspected after migration; verify all tables have RLS enabled.
-- Frontend: source updates committed to GitHub. A production build and browser QA are still required; do not claim a successful build until CI/Netlify reports it.
+- Frontend typecheck and production build: passed in GitHub Actions run [50239845632](https://github.com/ziroq/Meridian-os/actions/runs/50239845632) at commit `c535325987efee8aea7d45425b719198de1ba677`.
+- Netlify production deploy: latest deployment `6b24d84b16e2aa42e6dac6ad` reported ready on 2026-12-18.
+- Authentication email redirect: code now explicitly returns confirmation links to the current deployed origin; Supabase redirect allow-list and end-to-end confirmation still require verification.
+- Browser QA and full authentication lifecycle testing remain required.
 
 ## Required automated tests
 1. Authentication: sign-up, email confirmation, sign-in, sign-out, expired session and recovery.
