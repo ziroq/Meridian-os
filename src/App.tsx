@@ -72,6 +72,8 @@ export default function App() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [activity, setActivity] = useState<AuditEvent[]>([]);
+  const [recordCounts, setRecordCounts] = useState<{customer_count:number;lead_count:number;open_opportunity_count:number;active_project_count:number;open_task_count:number} | null>(null);
+  const [cashSummary, setCashSummary] = useState<Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
@@ -113,10 +115,12 @@ export default function App() {
   const loadDashboard = useCallback(async () => {
     if (!supabase || !workspace) return;
     setLoadingData(true); setError("");
-    const [customerResult, invoiceResult, activityResult] = await Promise.all([
+    const [customerResult, invoiceResult, activityResult, countsResult, cashResult] = await Promise.all([
       supabase.from("customers").select("id,name,email,lifecycle_status,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
       supabase.from("invoices").select("id,invoice_number,status,currency,total_amount,amount_paid,due_date,customers(name)").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
-      supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8)
+      supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
+      supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id }),
+      supabase.rpc("workspace_cash_summary", { p_organization_id: workspace.id })
     ]);
     if (customerResult.error) setError(customerResult.error.message);
     else setCustomers((customerResult.data ?? []) as Customer[]);
@@ -124,6 +128,10 @@ export default function App() {
     else setInvoices((invoiceResult.data ?? []) as unknown as Invoice[]);
     if (activityResult.error) setError(activityResult.error.message);
     else setActivity((activityResult.data ?? []) as AuditEvent[]);
+    if (countsResult.error) setError(countsResult.error.message);
+    else setRecordCounts(countsResult.data?.[0] ?? null);
+    if (cashResult.error) setError(cashResult.error.message);
+    else setCashSummary((cashResult.data ?? []) as Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>);
     setLoadingData(false);
   }, [workspace?.id]);
 
@@ -185,16 +193,12 @@ export default function App() {
 
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
 
-  const metrics = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const openInvoices = invoices.filter(i => !["paid","void","draft"].includes(i.status) && Number(i.total_amount) > Number(i.amount_paid));
-    const overdue = openInvoices.filter(i => i.due_date && i.due_date < today);
-    const balances = openInvoices.reduce<Record<string, number>>((acc, invoice) => {
-      acc[invoice.currency] = (acc[invoice.currency] ?? 0) + Number(invoice.total_amount) - Number(invoice.amount_paid);
-      return acc;
-    }, {});
-    return { customers: customers.length, openInvoices: openInvoices.length, overdue: overdue.length, balances };
-  }, [customers, invoices]);
+  const metrics = useMemo(() => ({
+    customers: Number(recordCounts?.customer_count ?? 0),
+    openInvoices: cashSummary.reduce((sum, item) => sum + Number(item.open_invoice_count), 0),
+    overdue: cashSummary.reduce((sum, item) => sum + Number(item.overdue_invoice_count), 0),
+    balances: Object.fromEntries(cashSummary.filter(item => Number(item.open_invoice_count) > 0).map(item => [item.currency, Number(item.outstanding_amount)]))
+  }), [recordCounts, cashSummary]);
 
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
