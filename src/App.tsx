@@ -141,7 +141,7 @@ export default function App() {
     event.preventDefault(); if (!supabase) return;
     setAuthBusy(true); setError(""); setMessage("");
     const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: email.trim(), password })
+      ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setAuthBusy(false);
     if (result.error) setError(result.error.message);
