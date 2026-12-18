@@ -2,7 +2,7 @@
 
 The active Meridian Supabase project is `csprkdsiqbgvcuuiezsb` in the Meridian organisation (account connection named `xxr`). Do not use the duplicate Meridian project under the Ziroq organisation.
 
-The remote project currently contains three applied migrations recorded in `supabase_migrations.schema_migrations`; see [Database Foundation](../docs/DATABASE.md) for their exact versions and names.
+The remote project currently contains five applied migrations recorded in `supabase_migrations.schema_migrations`; see [Database Foundation](../docs/DATABASE.md) for their exact versions and names.
 
 Before the next schema change:
 1. Use the current Supabase CLI documentation and verify the installed CLI version.
