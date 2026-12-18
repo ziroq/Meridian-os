@@ -1,11 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Bell,
-  BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, CircleHelp,
-  FileText, LayoutDashboard, LoaderCircle, LockKeyhole, LogIn, Mail,
-  Menu, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, Wallet,
-  Workflow, X, Zap
+  Activity, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness,
+  Building2, CheckCircle2, ChevronDown, CircleHelp, FileText,
+  LayoutDashboard, LoaderCircle, LockKeyhole, Menu, Plus, Settings2,
+  ShieldCheck, Sparkles, Users, Wallet, Workflow, X, Zap
 } from "lucide-react";
 import App from "./App";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -251,7 +250,7 @@ function PublicExperience({
   );
 }
 
-function PreviewMetric({label,value,note,icon}:{label:string;value:string;note:string;icon:React.ReactNode}) {
+function PreviewMetric({label,value,note,icon}:{label:string;value:string;note:string;icon:ReactNode}) {
   return <section className="rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-4"><div className="flex items-start justify-between gap-2"><p className="text-xs text-muted">{label}</p><span className="rounded-lg bg-[#F8C0A9] p-2 text-[#8F452F]">{icon}</span></div><p className="mt-5 font-display text-2xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{note}</p></section>;
 }
 
