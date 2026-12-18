@@ -24,10 +24,14 @@ Business events and audit logs are append-only from authenticated clients. Audit
 ## Data integrity
 Constraints validate statuses, currencies, non-negative amounts, due dates and quantity. Unique keys prevent duplicate invoice/quote numbers within a tenant and duplicate idempotency keys. Updated-at triggers maintain timestamps. Indexes support common organisation-scoped lists and workflow queue scans.
 
+Dashboard aggregation functions `workspace_record_counts` and `workspace_cash_summary` execute as the caller and are tenant-scoped by RLS. They avoid calculating cash totals from a truncated client-side invoice list.
+
 ## Operational notes
-Three remote migrations were applied on 2026-12-18:
+Five remote migrations were applied on 2026-12-18:
 - `20261218062058_meridian_platform_foundation_stages_1_to_5`
 - `20261218062117_fix_tenant_creation_optional_fks_and_audit`
 - `20261218062139_complete_shared_customer_delivery_workflow_model`
+- `20261218062355_add_rls_scoped_dashboard_summaries`
+- `20261218062434_index_foreign_key_access_paths`
 
 The hosted migration history is authoritative for the currently applied schema. Before further schema changes, pull the remote schema into a local Supabase project using the current Supabase CLI workflow, review the resulting migration files, and commit them. Do not invent migration versions or assume a dashboard-created schema is represented in Git.
