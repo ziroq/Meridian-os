@@ -156,7 +156,13 @@ async function processWorkflowJob(
             event_type: eventType,
             schema_version: 1,
             actor_user_id: null,
-            payload: eventPayload,
+            payload: {
+              ...eventPayload,
+              _meridian_workflow_origin: {
+                workflow_run_id: run.id,
+                step_id: stepId,
+              },
+            },
             idempotency_key: `workflow:${run.id}:${stepId}`,
           },
           {
