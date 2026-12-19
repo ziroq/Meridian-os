@@ -39,7 +39,7 @@ $;
 
 -- The run must retain the exact definition that matched the event, even if the
 -- mutable workflow definition is edited after queueing.
-do $$
+do $snapshot$
 declare captured_snapshot jsonb;
 begin
   select input_snapshot into captured_snapshot from public.workflow_runs limit 1;
@@ -58,9 +58,9 @@ begin
     raise exception 'Editing the workflow changed an already queued execution snapshot';
   end if;
 end;
-$;
+$snapshot$;
 
-do $
+do $priv$
 begin
   if has_table_privilege('authenticated', 'public.business_events', 'INSERT') then raise exception 'authenticated still has business_events INSERT'; end if;
   if has_table_privilege('authenticated', 'public.workflow_definitions', 'INSERT') then raise exception 'authenticated still has workflow_definitions INSERT'; end if;
