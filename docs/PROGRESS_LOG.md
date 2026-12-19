@@ -487,3 +487,28 @@ Performed additional read-only checks against the active Meridian project after 
 **Production:** unchanged.  
 **Next:** obtain a no-cost isolated PostgreSQL validation route or explicit approval for a temporary paid Supabase branch; then fix any replay/test failures before considering production deployment. After database behavior is proven, implement the secure lead-creation path and verify the full lead → event → workflow run → queue → worker execution journey.
 
+
+
+## 18. Stage 5.1 isolated PostgreSQL test harness — 2026-12-19
+
+Added a disposable PostgreSQL 17 integration harness on the recovery branch:
+
+- `supabase/tests/stage5_1_fixture.sql` creates a synthetic minimal Supabase-compatible schema, roles, auth.uid() stub, lead-insert RLS policy and internal workflow tables.
+- `supabase/tests/stage5_1_assertions.sql` verifies the migration's lead → trusted event → tenant-matched workflow run → durable queue job path, duplicate idempotency behavior, authenticated write revocations, retained authenticated read access, service_role queue write access, and trigger-function SECURITY DEFINER ownership/search_path.
+- `.github/workflows/stage5-1-postgres.yml` runs the migration and assertions against a disposable PostgreSQL 17 service on pushes to this recovery branch. It does not connect to Supabase production.
+
+### Execution status at log update
+
+- Harness files committed on `recovery/schema-baseline-reconstruction`.
+- GitHub Actions run ID: `50530345522`.
+- Run was queued/in progress; SQL test result not yet available at the time of this log update.
+- No Supabase development branch created; no recurring branch compute cost.
+- No production SQL, data, settings or Edge Functions changed.
+
+### Additional worker contract gap confirmed
+
+The deployed `process-jobs` worker currently fetches the live workflow definition by `workflow_id` at execution time. The event dispatcher stores `workflow_version` in the run's `input_snapshot`, but the current worker does not execute from a frozen definition snapshot. Therefore editing a workflow while a run is queued could change what that run executes. Workflow-definition editing/versioning must remain disabled until immutable execution snapshots are implemented and tested.
+
+The worker currently supports `event.emit` and `approval.request` actions only. Task creation is not yet implemented; it belongs to the later action-registry milestone and is not claimed by this Stage 5.1 harness.
+
+**Current disposition:** isolated migration test harness committed; execution pending. Production remains unchanged. Do not apply the migration until the harness passes and remaining Supabase-specific permission/trigger behavior is reviewed.
