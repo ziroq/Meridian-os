@@ -10,22 +10,22 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Claude-inspired warm editorial design system and type hierarchy documented
 
 ## Stage 2 — Engineering foundation
-- [x] Existing React + TypeScript + Vite application retained
-- [x] Tailwind design tokens and responsive application shell retained
-- [x] Supabase JavaScript client added with a pinned version
-- [x] Environment variable example and safe browser-key boundary documented
-- [x] GitHub source control and Netlify target retained
-- [ ] Local lockfile and repeatable CI build verification
-- [ ] Netlify environment configuration and first successful deployment
+- [x] React + TypeScript + Vite application foundation
+- [x] Tailwind design tokens and responsive application shell
+- [x] Supabase JavaScript client and safe browser-key boundary
+- [x] GitHub source control and Netlify target
+- [ ] Repeatable clean install/build and CI verification
+- [ ] Verify environment configuration and production deployment lifecycle
 
 ## Stage 3 — Identity, organisations and multi-tenancy
 - [x] Supabase Auth sign-up, sign-in and sign-out interface
 - [x] Organisation/workspace creation and initial owner membership
 - [x] Role vocabulary stored: owner, admin, member, viewer
-- [x] RLS enabled across the public business schema
-- [x] Organisation-scoped access policies and creator bootstrap policy
-- [ ] Email confirmation/recovery QA and multi-user isolation test suite
-- [ ] Invitation, role-management and membership administration workflow
+- [x] RLS enabled on inspected public business tables
+- [x] Organisation-scoped policies and creator bootstrap flow
+- [ ] Email confirmation/recovery lifecycle QA (signup email was received in spam during user test)
+- [ ] Two-user/two-tenant isolation test suite
+- [ ] Invitation and role-management workflow
 
 ## Stage 4 — Unified business data model
 - [x] Organisations and memberships
@@ -34,18 +34,27 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Projects, milestones and tasks
 - [x] Invoices, invoice items, payments and payment allocations
 - [x] Integration connections and import job records
-- [x] Composite tenant foreign keys, constraints and query indexes
+- [x] Composite tenant relationships, constraints and query indexes
 - [ ] CSV import validation and mapping workflow
-- [ ] Payment allocation reconciliation workflow and data-retention controls
+- [ ] Payment allocation reconciliation and data-retention controls
+- [ ] Full tenant-isolation and referential-integrity acceptance tests
 
 ## Stage 5 — Event and workflow foundation
-- [x] Versioned business event records and idempotency keys
-- [x] Workflow definitions, runs and approval records
-- [x] Durable job queue schema with attempts, schedule, lease and idempotency fields
-- [x] Database audit history on domain record changes
-- [x] Append-only client permissions for events and audit records
-- [ ] Worker that safely claims, retries and completes queued jobs
-- [ ] Workflow state-transition tests, dead-letter handling and operational monitoring
+- [x] Business event, workflow definition/run, approval and durable queue tables
+- [x] Audit history triggers across inspected domain tables
+- [x] Durable job claim/lease, completion and failure functions
+- [x] Active `process-jobs` Edge Function (version 6)
+- [x] Active one-minute scheduled worker invocation
+- [x] Worker retry/dead-letter path and approval request/resume primitives
+- [ ] Canonical domain event catalogue and payload validation
+- [ ] Atomic domain-event publication from business operations
+- [ ] Event-to-workflow matching and idempotent job enqueueing
+- [ ] Trigger condition evaluation and workflow version snapshotting
+- [ ] Typed business action registry (start with task creation/assignment)
+- [ ] Approval permissions and complete rejection/expiry/resume tests
+- [ ] Workflow/queue/approval monitoring UI
+- [ ] End-to-end tenant-safe workflow and failure-recovery tests
+- [ ] Reconcile live migration history with checked-in migration baseline
 
 ## Stage 6 — Demand engine
 - [ ] Lead capture, source attribution, assignment and response tracking
@@ -84,4 +93,8 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Security, performance, recovery and production-readiness gates
 
 ## Current release boundary
-The platform foundation is now connected to the designated Supabase project. The current frontend supports authentication, workspace creation, customer records and basic invoice recording/visibility. Other engine navigation is a foundation status view, not a claim that those workflows are live. No production deployment or successful build is claimed until verified.
+The frontend currently supports authentication, workspace creation, customer records and basic invoice recording/visibility, dashboard summaries and audit activity. Navigation for other engines is not proof those workflows are live.
+
+The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker currently supports health checks, workflow execution/resume, event emission and approval requests; it is not yet a general business action engine.
+
+**Current work:** Stage 5.1 — event production and dispatch. Do not begin Stage 6 until Stage 5 acceptance tests pass. See [the engineering progress log](PROGRESS_LOG.md) for the verified snapshot, detailed checklist and next actions.
