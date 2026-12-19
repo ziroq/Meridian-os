@@ -620,3 +620,32 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Frontend CI run `50531341463` also completed successfully after the Demand module and current branch changes.
 
 **Current verified state:** synthetic PostgreSQL migration replay, immutable snapshot SQL assertions, worker source-contract checks, Deno worker type-check, and frontend production build all pass. The worker and migration remain branch commits only. Supabase production remains unchanged; no deployment or production test data has been created.
+
+
+## 21. Stage 5.1 production rollout and live worker smoke test — 2026-12-19
+
+### Production deployment
+
+- Applied `20261219190000_stage5_trusted_lead_event_dispatch.sql` to Supabase project `csprkdsiqbgvcuuiezsb` using the migration operation. Result: success.
+- Deployed `supabase/functions/process-jobs/index.ts` to the same project as Edge Function `process-jobs` version **7**. Preserved the existing `verify_jwt=false` setting because the function authenticates requests internally using `verify_worker_token` and the existing cron token header.
+- Post-deploy verification confirms both INSERT triggers are enabled, both trigger functions are SECURITY DEFINER with empty `search_path`, the partial unique workflow/event index exists, and authenticated grants on `business_events`, `workflow_definitions`, `workflow_runs`, and `job_queue` are SELECT-only.
+- Existing cron schedule `meridian-process-jobs` remains active every minute. Edge logs show successful HTTP 200 invocations of deployed version 7.
+
+### Production transactional verification
+
+- Ran a rollback-only production transaction inserting a temporary lead. The trigger created exactly one `lead.created` event with matching entity ID, payload lead ID and deterministic idempotency key. The transaction was rolled back.
+- Ran a second rollback-only production transaction creating a temporary event-triggered workflow and lead. It verified exactly one matching workflow run, one queued `workflow.execute` job, and a captured immutable workflow definition in `input_snapshot`. The transaction was rolled back.
+
+### Live worker end-to-end smoke test
+
+- Created one temporary production test workflow (`lead.created` → one safe `event.emit` step) and one temporary lead.
+- The live minute scheduler invoked Edge Function version 7. The worker claimed the job, executed the snapshotted definition, emitted the marked `internal.worker_smoke_test` event, and completed the queue job.
+- Verified: workflow run status `succeeded`, job status `succeeded`, one attempt, one completed step, and exactly one emitted event. This is the first live end-to-end confirmation of lead → event → workflow run → durable queue → deployed worker execution.
+- Deleted the temporary workflow, lead, run, queue job, original test event, and emitted smoke-test event. Final verification: zero remaining smoke-test records, zero active workflow runs, and zero active workflow jobs. Audit trail entries remain as expected.
+
+### Current deployment boundary
+
+- **Live:** Stage 5.1 database migration and `process-jobs` Edge Function version 7.
+- **Verified:** production lead event trigger, production workflow dispatch, immutable execution snapshot, scheduled worker execution, emitted event recursion marker, queue completion.
+- **Not yet deployed:** Demand frontend UI remains committed on `recovery/schema-baseline-reconstruction`; it has passed CI build but has not been merged or published.
+- Workflow editing remains disabled pending secure workflow-write API and further approval/resume lifecycle validation. Current worker action registry remains limited to `event.emit` and `approval.request`.
