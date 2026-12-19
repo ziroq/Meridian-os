@@ -12,7 +12,7 @@
 - Approval decision tests: passed for approved, rejected and expired decisions; verified queueing on approval, failure on rejection/expiry and idempotent resume enqueue. Tests ran inside a transaction and rolled back.
 - Queue tests: supabase/tests/stage5_job_queue.sql passed inside a transaction and rolled back. Covers queue idempotency, one workflow-execution job per run, independent claims, lease recovery, stale-worker rejection, retry scheduling, completion and dead-lettering.
 - Supported workflow steps: event.emit and approval.request. Arbitrary external actions are deliberately not executable; they require a separately designed, permissioned integration handler.
-- CI: frontend and Deno Edge Function CI passed for worker revision 6f706e86d7d7456d2e6dd145b5dbdde00951f603; Deno Edge Function CI also passed for the organization-policy migration commit. Frontend CI for that migration commit is still completing.
+- CI: frontend and Deno Edge Function CI both passed for commit 65b66ca516da85a685a840d4fc6b865fa2916f63. The current branch head contains documentation-only commits after that verification.
 - RLS isolation test passed for two synthetic workspaces: owner can update their own organisation; a user from another workspace cannot read, update, delete or insert customer records across the tenant boundary, and cannot update the other organisation. The original eight foundation SQL files are not yet present in this repository; restore/reconstruct the baseline before relying on clean-environment migration replay.
 - Remaining Stage 5 gates: broader workflow state-transition coverage, worker observability/alerting, password-recovery QA and final CI/preview verification.
 
