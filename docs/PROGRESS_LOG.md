@@ -388,3 +388,19 @@ A read-only comparison of the two available migration functions against the acti
 - Live execute privileges for `create_workspace` are limited to `authenticated` and `postgres`; no `anon` or `PUBLIC` execute grant was observed.
 
 This strengthens confidence in the two available SQL files' function content and effective grants, but does not prove historical file identity or fix their version-prefix mismatch.
+
+
+## 14. Provider environment and worker-source recovery — 2026-12-19
+
+Completed a further read-only provider inventory and preserved the deployed worker source.
+
+- Added `supabase/recovery/ENVIRONMENT_MANIFEST_20261219.md` covering installed extensions, cron schedule, Vault secret presence (value never read), Edge Function metadata, empty Storage bucket/publication inventories, worker RPC grants and advisor findings.
+- Retrieved deployed `process-jobs` version 6 and committed its source to `supabase/functions/process-jobs/index.ts`.
+- Compared the checked-in source against the deployed source in the same recovery pass; exact content match: **YES**.
+- Confirmed the worker RPCs `verify_worker_token`, `claim_jobs`, `complete_job` and `fail_job` are SECURITY DEFINER, use an empty search_path, are owned by postgres, and are executable only by `service_role` and `postgres`.
+- Confirmed the Vault secret name exists without reading its value.
+- Confirmed one active once-per-minute cron job invokes the worker, no Storage buckets exist, and no tables are currently published through `pg_publication_tables`.
+- Reviewed security warnings: leaked-password protection is disabled; `decide_approval` is SECURITY DEFINER and callable by authenticated users but checks owner/admin membership in its body; `pg_net` is in public and the cron depends on `net.http_post`. These require deliberate fixes and tests, not risky blind edits.
+- Performance advisor reports 45 unused indexes. No indexes were dropped because the project has tiny test-data volumes and indexes may support future queries/foreign keys.
+
+No production settings, schema, secrets, cron jobs, extensions or deployed functions were changed.
