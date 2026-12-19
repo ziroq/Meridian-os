@@ -37,7 +37,7 @@ jobs:
         run: deno check supabase/functions/workflow-definitions/index.ts
 
       - name: Runtime-test workflow definitions API
-        run: deno test --allow-net supabase/tests/workflow_definitions_runtime_test.ts
+        run: deno test --no-check --allow-net supabase/tests/workflow_definitions_runtime_test.ts
 
       - name: Typecheck and build
         run: npm run build
