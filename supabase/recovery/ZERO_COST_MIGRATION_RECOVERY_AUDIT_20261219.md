@@ -95,3 +95,14 @@ The forensic snapshot does not fully reproduce the Supabase environment. In part
 ## Status
 
 **Partial recovery.** The live ledger is inventoried, the forensic snapshot passes narrow structural consistency checks, and the repository/history gap is documented. The baseline is not yet reproducible or clean-replay verified. No production changes and no new charges were made.
+
+
+## Live function and privilege comparison
+
+A further read-only catalog comparison was run against the active database:
+
+- `private.write_audit_log()` in the live database matches the function body in the checked-in audit migration. Its live execute privilege is limited to `postgres`.
+- `public.create_workspace(text, text)` matches the checked-in workspace function's validation and insert logic. The checked-in SQL explicitly declares `SECURITY INVOKER`; the live catalog omits the clause, which is PostgreSQL's default invoker mode, so the effective mode is the same.
+- Live execute privileges for `create_workspace(text, text)` are `authenticated` and `postgres`; no `anon` or `PUBLIC` execute grant was observed.
+
+This confirms the relevant function definitions and effective access posture for these two changes at the time of inspection. It does **not** prove the checked-in files are the exact historical migration files, and it does not resolve the filename/version mismatch in the migration ledger.
