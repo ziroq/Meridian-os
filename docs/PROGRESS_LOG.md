@@ -649,3 +649,26 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - **Verified:** production lead event trigger, production workflow dispatch, immutable execution snapshot, scheduled worker execution, emitted event recursion marker, queue completion.
 - **Not yet deployed:** Demand frontend UI remains committed on `recovery/schema-baseline-reconstruction`; it has passed CI build but has not been merged or published.
 - Workflow editing remains disabled pending secure workflow-write API and further approval/resume lifecycle validation. Current worker action registry remains limited to `event.emit` and `approval.request`.
+
+
+## 22. Stage 5.2 secure workflow-definition API foundation — 2026-12-19
+
+### Architecture alignment
+
+- Confirmed Meridian's primary product direction: the AI conversation is the control plane; business modules expose capabilities that the AI can inspect and invoke through permissioned tools.
+- The workflow API is an initial capability boundary for that model. It is not yet connected to a conversational AI tool router, and no autonomous execution claims are made.
+
+### Implementation on recovery branch
+
+- Added `supabase/functions/workflow-definitions/index.ts` with authenticated tenant-scoped workflow listing, creation and optimistic-concurrency updates.
+- The function verifies the bearer token against Supabase Auth, resolves the caller's organization membership server-side, and restricts workflow writes to `owner` and `admin` memberships.
+- Uses the server-side service-role client only inside the Edge Function; no service-role credential is added to browser code.
+- Adds strict workflow shape checks: supported trigger types, event type format, maximum 25 steps, valid step IDs, object payloads, and only currently implemented action types (`event.emit`, `approval.request`).
+- Updates require the expected current version and increment the version, preventing silent overwrites. Event-trigger configuration is validated against the merged current/proposed state before persistence.
+- Added `supabase/tests/assert_workflow_definitions_api.mjs` to assert the critical authorization, tenant scoping, action allowlist, versioning and validation contracts.
+
+### Deployment and validation boundary
+
+- Source and contract test are committed on `recovery/schema-baseline-reconstruction`; no merge or pull request was created.
+- This Edge Function is **not deployed** and has not yet passed a Deno runtime/type check or end-to-end authenticated API test. Do not enable workflow editing in the UI until those checks pass.
+- Next: wire the contract test into CI, type-check the function, test owner/admin/member and cross-tenant access cases, then decide whether to deploy this API. Afterward connect the workflow UI and AI tool layer through the same server-side capability contract.
