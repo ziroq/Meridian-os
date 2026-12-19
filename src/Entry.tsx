@@ -143,7 +143,7 @@ function PublicExperience({
       <div className="border-b border-[#D8D1C8] px-4 py-4">
         <div className="flex items-center gap-2 rounded-xl border border-[#D8D1C8] bg-[#F5F4F0] p-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-[#8F452F]"><Building2 size={16}/></div>
-          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">Example workspace</p><p className="text-[10px] text-muted">Interactive preview</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">Meridian product overview</p><p className="text-[10px] text-muted">No customer workspace connected</p></div>
           <ChevronDown size={14} className="text-muted"/>
         </div>
       </div>
@@ -161,7 +161,7 @@ function PublicExperience({
         ))}
       </nav>
       <div className="border-t border-[#D8D1C8] p-3">
-        <div className="rounded-xl bg-[#F5F4F0] p-3"><div className="flex items-center gap-2 text-[#A64B31]"><ShieldCheck size={14}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">Business figures are tied to records. This preview uses clearly labelled sample data.</p></div>
+        <div className="rounded-xl bg-[#F5F4F0] p-3"><div className="flex items-center gap-2 text-[#A64B31]"><ShieldCheck size={14}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">This public overview contains no customer records or fabricated operating metrics.</p></div>
         <button onClick={onStart} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C7603C] px-3 text-xs font-semibold text-white hover:bg-[#A64B31]"><Plus size={14}/>Create your workspace</button>
       </div>
     </div>
@@ -178,7 +178,7 @@ function PublicExperience({
             <div className="min-w-0"><p className="truncate text-[10px] text-muted">Meridian OS / {page}</p><p className="hidden text-[10px] text-muted sm:block">Business execution, made clear.</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#D8D1C8] px-3 py-1.5 text-[10px] text-muted md:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#C7603C]"/>Live product preview</span>
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#D8D1C8] px-3 py-1.5 text-[10px] text-muted md:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#C7603C]"/>Product overview</span>
             <button onClick={onSignIn} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#403836] hover:bg-[#EEEAE3]">Sign in</button>
             <button onClick={onStart} className="rounded-lg bg-[#C7603C] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#A64B31]">Get started</button>
           </div>
@@ -202,29 +202,14 @@ function PublicExperience({
                 </div>
               </section>
 
-              <div className="mt-3 flex items-center gap-2 text-[10px] text-muted"><span className="rounded-full bg-[#F8C0A9] px-2 py-1 font-semibold text-[#843E2C]">SAMPLE DATA</span>Illustrative figures in this preview — not live business results.</div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <PreviewMetric label="Customers" value="128" note="Example customer records" icon={<Users size={16}/>}/>
-                <PreviewMetric label="Open opportunities" value="24" note="Across the example pipeline" icon={<ArrowUpRight size={16}/>}/>
-                <PreviewMetric label="Active deliveries" value="9" note="Projects in progress" icon={<BriefcaseBusiness size={16}/>}/>
-                <PreviewMetric label="Outstanding invoices" value="$18,450" note="Example unpaid balance" icon={<Wallet size={16}/>}/>
-              </div>
-
-              <div className="mt-5 grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
-                <section className="rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5">
-                  <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-semibold uppercase tracking-[.14em] text-muted">Demand → revenue</p><h2 className="mt-1 font-display text-xl font-semibold">Opportunity pipeline</h2></div><button onClick={() => setPage("Demand")} className="text-[11px] font-semibold text-[#A64B31]">View demand <ArrowRight className="ml-1 inline" size={13}/></button></div>
-                  <div className="mt-5 grid grid-cols-3 gap-2">
-                    {[["New leads","42"],["Qualified","18"],["Proposals","7"]].map(([label,value])=><div key={label} className="rounded-lg bg-[#F5F4F0] p-3"><p className="text-[10px] text-muted">{label}</p><p className="mt-2 font-display text-2xl font-semibold">{value}</p></div>)}
-                  </div>
-                  <div className="mt-4 space-y-3">{[["Inbound enquiry","New lead",72],["Qualified opportunity","In progress",54],["Proposal sent","Awaiting decision",31]].map(([label,status,width])=><div key={String(label)}><div className="mb-1.5 flex justify-between text-[10px]"><span className="font-medium">{label}</span><span className="text-muted">{status}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-[#D8D1C8]"><div className="h-full rounded-full bg-[#C7603C]" style={{width:width+"%"}}/></div></div>)}</div>
-                </section>
-                <section className="rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5">
-                  <div className="flex items-center justify-between"><div><p className="text-[9px] font-semibold uppercase tracking-[.14em] text-muted">Revenue → cash</p><h2 className="mt-1 font-display text-xl font-semibold">Collection attention</h2></div><Wallet size={17} className="text-[#A64B31]"/></div>
-                  <div className="mt-5 rounded-lg bg-[#F5F4F0] p-4"><p className="text-[10px] text-muted">Example overdue balance</p><p className="mt-1 font-display text-3xl font-semibold">$6,200</p><p className="mt-1 text-[10px] text-muted">3 invoices need follow-up</p></div>
-                  <div className="mt-3 space-y-3">{[["INV-1042","12 days overdue","$2,400"],["INV-1038","8 days overdue","$2,100"],["INV-1031","5 days overdue","$1,700"]].map(([id,due,amount])=><div key={id} className="flex items-center justify-between gap-3 border-b border-[#D8D1C8] pb-2 last:border-0"><div><p className="text-[11px] font-semibold">{id}</p><p className="mt-0.5 text-[10px] text-muted">{due}</p></div><p className="text-xs font-semibold">{amount}</p></div>)}</div>
-                </section>
-              </div>
+              <section className="mt-5 rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5 sm:p-6">
+                <p className="text-[9px] font-semibold uppercase tracking-[.14em] text-[#A64B31]">Architecture direction</p>
+                <h2 className="mt-2 font-display text-xl font-semibold">One execution layer across the business.</h2>
+                <p className="mt-2 max-w-3xl text-xs leading-6 text-muted">Meridian is being engineered to connect business records, events, workflows, people, AI capabilities and external systems. This public overview explains the intended architecture; it does not present simulated operating results as live product functionality.</p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[["Unified business context","Connected records and relationships across business functions."],["Event-driven workflows","Business events can initiate controlled, traceable processes."],["Human and AI execution","People and authorized AI capabilities work through shared controls."],["Open integration layer","APIs and integrations connect existing business systems."]].map(([label,detail])=><div key={label} className="rounded-lg bg-[#F5F4F0] p-4"><p className="text-xs font-semibold">{label}</p><p className="mt-2 text-[10px] leading-5 text-muted">{detail}</p></div>)}
+                </div>
+              </section>
 
               <section className="mt-5 rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5">
                 <div className="flex items-center gap-2"><Activity size={15} className="text-[#A64B31]"/><h2 className="font-display text-lg font-semibold">One connected business journey</h2></div>
@@ -237,7 +222,7 @@ function PublicExperience({
               <p className="mt-5 text-[9px] font-semibold uppercase tracking-[.16em] text-[#A64B31]">{copy?.eyebrow}</p>
               <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold tracking-[-.035em] sm:text-3xl">{copy?.title}</h2>
               <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{copy?.description}</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#F5F4F0] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#A64B31]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Available in the connected workspace.</p></div></div>)}</div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#F5F4F0] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#A64B31]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Planned capability — not yet released.</p></div></div>)}</div>
               <div className="mt-6 rounded-lg border border-[#D8D1C8] bg-[#F5F4F0] p-4"><p className="text-[11px] font-semibold">You are viewing the product preview</p><p className="mt-1 text-[11px] leading-5 text-muted">No business records are being created or changed here. Create your workspace to configure this area with your own data.</p><button onClick={onStart} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#C7603C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#A64B31]">Create your workspace <ArrowRight size={14}/></button></div>
             </section>
           )}
@@ -248,10 +233,6 @@ function PublicExperience({
       {authOpen && <AuthDialog initialMode={initialMode} onClose={onClose}/>}
     </div>
   );
-}
-
-function PreviewMetric({label,value,note,icon}:{label:string;value:string;note:string;icon:ReactNode}) {
-  return <section className="rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-4"><div className="flex items-start justify-between gap-2"><p className="text-xs text-muted">{label}</p><span className="rounded-lg bg-[#F8C0A9] p-2 text-[#8F452F]">{icon}</span></div><p className="mt-5 font-display text-2xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{note}</p></section>;
 }
 
 function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose:()=>void}) {
