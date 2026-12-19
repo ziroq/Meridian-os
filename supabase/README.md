@@ -45,3 +45,8 @@ The snapshot passes limited text-structure checks but is not a PostgreSQL-valida
 Full findings and the safe next sequence: [Zero-Cost Migration Recovery Audit](recovery/ZERO_COST_MIGRATION_RECOVERY_AUDIT_20261219.md).
 
 A follow-up read-only comparison confirms the two available migration function bodies and their effective execute grants match the active database at inspection time. Their filename-version mismatch remains unresolved; this is not proof of exact historical migration identity. See the recovery audit for details.
+
+
+## Provider environment recovery
+
+The recovery branch now preserves the deployed `process-jobs` Edge Function source at `supabase/functions/process-jobs/index.ts` and records provider-level extension, cron, Vault-presence, Storage, publication, worker-RPC permission and advisor evidence in `supabase/recovery/ENVIRONMENT_MANIFEST_20261219.md`. This is a recovery inventory, not a complete Supabase provider backup. No production configuration was changed.
