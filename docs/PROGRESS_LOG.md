@@ -314,3 +314,39 @@ A read-only catalog extraction was completed against the correct active project 
 **Recovery status: partial; not a verified migration baseline.** The snapshot is deliberately labelled forensic and must not be replayed as-is. Its table DDL is not yet dependency-ordered for foreign-key creation; extension/type/grant coverage and Supabase-managed dependencies require additional extraction; and no clean database replay has been run. The Supabase connector provides catalog inspection and SQL execution but no native `pg_dump`/schema-export operation or disposable clean database target in this workflow.
 
 Do not mark migration recovery complete or start Stage 5.1 schema changes until a complete, dependency-ordered baseline is validated in a clean Supabase environment. Keep the active production database untouched. The next required work is to finish the missing catalog sections, normalize ordering and permissions, then validate replay; if no clean target can be provisioned, obtain a proper `pg_dump --schema-only` export through a database connection/CLI and use that as the authoritative baseline.
+
+
+## 12. Expanded catalog reconstruction — 2026-12-19
+
+The forensic snapshot was expanded and reorganized into separate sections so that all table objects can be created before foreign-key constraints are added:
+
+- Extension declarations (observed extension names/versions)
+- 24 public base-table definitions, including column types, defaults, identity/generated attributes and nullability
+- Table constraints (primary, unique, check and foreign-key)
+- Public and private function definitions
+- Public triggers
+- Public indexes
+- RLS enablement/force settings and all public policies
+- Public table grants
+
+Snapshot file: `supabase/recovery/live_schema_snapshot_20261219.sql`  
+Latest snapshot commit: `50b6e9af9a4d25be8e8d723dd9475808a7cc9f87`
+
+This is materially more complete than the first extraction, but it is still **not a validated baseline**. Views were not returned by the catalog query; sequence inventory via `pg_sequences` returned no rows; custom public/private enum/domain types were not found. The artifact does not fully reproduce managed Supabase auth/storage schemas, storage buckets, publications, cron configuration, Edge Functions/secrets, object ownership, all default ACLs, comments or all non-table grants. Function and view dependency ordering also remains untested.
+
+### Exact migration ledger inventory
+
+The live database has 17 recorded migration versions. The first five are:
+- `20261218062058_meridian_platform_foundation_stages_1_to_5`
+- `20261218062117_fix_tenant_creation_optional_fks_and_audit`
+- `20261218062139_complete_shared_customer_delivery_workflow_model`
+- `20261218062355_add_rls_scoped_dashboard_summaries`
+- `20261218062434_index_foreign_key_access_paths`
+
+The remaining 12 are the two checked-in migration names plus ten Stage 5/permission changes recorded in the live ledger. The ledger records version/name only; it does not contain the original SQL text. No source SQL for the missing ten was recovered from the inspected Git branches.
+
+### Clean replay validation gate
+
+Supabase branch creation is available but requires explicit approval for a recurring branch compute charge. The current quoted rate is **US$0.01344 per hour** (approximately US$0.32 per 24 hours while running). No branch was created and no charge was incurred. A clean replay test remains blocked until a temporary validation branch is explicitly approved or a no-cost clean database/export route is provided.
+
+**Status remains: recovery artifact committed; migration baseline not yet verified. Production unchanged.**
