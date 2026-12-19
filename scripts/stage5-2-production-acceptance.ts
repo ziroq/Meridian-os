@@ -68,6 +68,7 @@ try {
       email, password, email_confirm: true, user_metadata: { purpose: "temporary_stage5_2_acceptance" },
     });
     if (error || !data.user) throw error ?? new Error(`Could not create temporary ${role} user`);
+    users.set(role, { id: data.user.id, token: "" });
     const { data: session, error: signInError } = await publicClient.auth.signInWithPassword({ email, password });
     if (signInError || !session.session?.access_token) throw signInError ?? new Error(`No access token for ${role}`);
     users.set(role, { id: data.user.id, token: session.session.access_token });
