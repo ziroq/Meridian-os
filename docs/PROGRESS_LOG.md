@@ -533,3 +533,12 @@ The refined migration and assertion suite have been committed. GitHub Actions ru
 The worker source change is committed only. The deployed Edge Function remains version 6 with its previous source; no worker deployment was performed.
 
 **Deployment gate remains closed:** the first synthetic PostgreSQL run passed, but the revised recursion-guard run is pending and the fixture is not the full Supabase production schema. No migration has been applied to the live Meridian database. No production data, settings, or functions have been changed.
+
+
+### Recursion-guard test correction — 2026-12-19
+
+The second recursion-guard CI run (50530479064) reached and successfully executed the migration, including creation of both trigger functions and triggers. The new assertion block then failed because its PL/pgSQL dollar-quote delimiter was written as `do $` / `$` rather than `do $$` / `$$;`. This was a test-script syntax defect, not a migration execution failure.
+
+Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8caa48a8557aa29692f1cfaae8359c`. A fresh PostgreSQL 17 CI run (50530716351) has started; the corrected assertion result is pending.
+
+**Disposition:** migration replay succeeds on the synthetic fixture; full assertion suite is awaiting rerun. Production remains unchanged. Do not apply the migration or deploy the worker until the rerun passes and Supabase-specific behavior is reviewed.
