@@ -45,3 +45,11 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/stage5_1_fixture.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219190000_stage5_trusted_lead_event_dispatch.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/stage5_1_assertions.sql
+      - name: Verify worker uses immutable execution snapshots
+        run: node supabase/tests/assert_worker_snapshot.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check workflow worker
+        run: deno check supabase/functions/process-jobs/index.ts
