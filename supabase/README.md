@@ -24,3 +24,8 @@ Before the next schema change:
 6. Run Supabase security and performance advisors after each schema change.
 
 Do not put database passwords, service-role keys, worker tokens or provider secrets in this repository.
+
+
+## Forensic recovery artifact
+
+A read-only catalog snapshot is available at `supabase/recovery/live_schema_snapshot_20261219.sql` on branch `recovery/schema-baseline-reconstruction`. It is not a deployable migration or a verified clean-install baseline. Do not replay it. It is a recovery aid only; see the progress log for missing coverage and validation requirements.
