@@ -350,3 +350,31 @@ The remaining 12 are the two checked-in migration names plus ten Stage 5/permiss
 Supabase branch creation is available but requires explicit approval for a recurring branch compute charge. The current quoted rate is **US$0.01344 per hour** (approximately US$0.32 per 24 hours while running). No branch was created and no charge was incurred. A clean replay test remains blocked until a temporary validation branch is explicitly approved or a no-cost clean database/export route is provided.
 
 **Status remains: recovery artifact committed; migration baseline not yet verified. Production unchanged.**
+
+
+## 13. Zero-cost migration recovery pass — 2026-12-19
+
+Continued migration recovery without provisioning a paid Supabase branch.
+
+### Work completed
+
+- Re-read the live 17-entry migration ledger from the correct Meridian project.
+- Rechecked the recovery branch migration directory: only two SQL migration files are present.
+- Confirmed the two checked-in migration filename versions (`20261219000000`, `20261219000001`) do not match the live ledger versions for the similarly named audit/workspace changes (`20261219101931`, `20261219103448`). Do not assume filename similarity proves migration identity.
+- Searched accessible repository commit history for migration/schema/database/Stage 5 source. No original SQL for the other 15 live ledger entries was recovered in the inspected history.
+- Ran a lightweight structural consistency scan over the forensic snapshot: 24 table definitions, 178 constraints, 11 function definitions, 37 triggers, 58 indexes, 78 policies, 24 RLS enablement statements and 591 grant statements. No duplicate table definitions or missing table targets for extracted constraints/policies were detected.
+- Added `supabase/recovery/ZERO_COST_MIGRATION_RECOVERY_AUDIT_20261219.md` with the exact ledger, repository discrepancy, static scan results, coverage gaps and safe recovery sequence.
+
+### Limits
+
+The scan is a narrow text/structure check, not PostgreSQL parsing or execution. It does not prove SQL dependency correctness, permission correctness, Supabase provider configuration completeness, or clean-install replay. The forensic snapshot remains non-deployable and must not be applied to production.
+
+### Safety and cost
+
+- No Supabase branch created.
+- No paid compute started.
+- No production schema or data changed.
+- No migration was applied.
+- No claim of clean replay validation.
+
+**Status:** partial recovery with documented static evidence. A reproducible migration baseline remains blocked on trusted recovery of the missing source or a complete authoritative schema-only export, followed by isolated replay validation.
