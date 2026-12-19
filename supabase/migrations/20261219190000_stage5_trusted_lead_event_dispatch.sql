@@ -88,6 +88,9 @@ begin
       and wd.trigger_type = 'event'
       and wd.is_enabled = true
       and wd.definition #>> '{trigger,event_type}' = new.event_type
+      -- Workflow-emitted events carry this reserved marker and cannot recursively
+      -- retrigger workflows. Domain events such as lead.created remain dispatchable.
+      and not (new.payload ? '_meridian_workflow_origin')
   loop
     workflow_run_id := null;
 
