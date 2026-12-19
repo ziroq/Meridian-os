@@ -39,7 +39,7 @@ $;
 
 -- The run must retain the exact definition that matched the event, even if the
 -- mutable workflow definition is edited after queueing.
-do $
+do $$
 declare captured_snapshot jsonb;
 begin
   select input_snapshot into captured_snapshot from public.workflow_runs limit 1;
