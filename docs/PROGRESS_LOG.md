@@ -4,7 +4,7 @@
 **Repository:** `ziroq/Meridian-os`  
 **Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
 **Current roadmap stage:** Stage 5 — Event & Workflow Foundation  
-**Current milestone:** Stage 5.1 — Event production and dispatch
+**Current milestone:** Stage 5.2 — Workflow definition management (local real-auth integration passed; production authenticated acceptance pending)
 
 This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
 
