@@ -188,6 +188,22 @@ Deno.serve(async (req: Request) => {
     }
     if (Object.keys(patch).length === 0) return json({ error: "no_mutable_fields_supplied" }, 400);
 
+    const { data: current, error: readError } = await admin
+      .from("workflow_definitions")
+      .select("id,trigger_type,definition")
+      .eq("id", workflowId)
+      .eq("organization_id", organizationId)
+      .eq("version", Number(expectedVersion))
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!current) return json({ error: "version_conflict_or_workflow_not_found" }, 409);
+
+    const nextTriggerType = (patch.trigger_type ?? current.trigger_type) as string;
+    const nextDefinition = (patch.definition ?? current.definition) as WorkflowDefinition;
+    if (nextTriggerType === "event" && !nextDefinition?.trigger?.event_type) {
+      return json({ error: "event_trigger_requires_event_type" }, 400);
+    }
+
     const { data, error } = await admin
       .from("workflow_definitions")
       .update({ ...patch, version: Number(expectedVersion) + 1, updated_at: new Date().toISOString() })
@@ -198,9 +214,6 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (error) throw error;
     if (!data) return json({ error: "version_conflict_or_workflow_not_found" }, 409);
-    if (data.trigger_type === "event" && !data.definition?.trigger?.event_type) {
-      return json({ error: "event_trigger_requires_event_type" }, 400);
-    }
     return json({ workflow: data });
   } catch (error) {
     console.error("workflow-definitions request failed", error);
