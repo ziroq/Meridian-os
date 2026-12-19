@@ -239,3 +239,43 @@ At the start of the next work session:
 7. After work, update this log with what changed, what was tested, what passed/failed, exact commit and migration references, and the next task.
 
 **Definition of done:** the system performs a real, tenant-safe business operation end to end, produces verifiable persisted evidence, handles failures safely, and has tests. A page that merely looks complete is not done.
+
+
+## 9. Stage 5.1 schema audit — 2026-12-19
+
+A deeper read-only inspection was completed after the initial documentation update.
+
+### Confirmed database contracts
+
+- `business_events` includes tenant ID, event type, schema version, entity type/ID, actor, occurrence time, JSON payload and an organisation-scoped unique idempotency key.
+- `workflow_definitions` includes `trigger_type`, JSON `definition`, `is_enabled` and `version`. The two existing test definitions use `trigger_type = 'manual'`; there is no verified event-trigger convention in existing data.
+- `workflow_runs` links to the tenant, workflow definition and optional trigger event. It has input/output snapshots and status/timing/error fields, but no direct idempotency-key column or unique constraint for one run per workflow/event.
+- `job_queue` has an organisation-scoped unique idempotency key and a partial unique index preventing multiple active `workflow.execute` jobs for the same workflow_run_id.
+- `leads` has the expected first-slice fields: full_name, email, phone, source, status, owner_user_id, next_follow_up_at, notes, created_by and timestamps.
+- `tasks` supports title, description, status, priority, assignee, due date, optional customer/project links and creator.
+- Existing lead/customer/task policies are organisation-member scoped. Workflow definition insert/update/delete policies currently allow any authenticated organisation member, so a stricter role policy is needed before a public workflow builder is released.
+- Approval decisions are restricted in the function body to workspace owners/admins. The public `decide_approval` routine is SECURITY DEFINER and executable by authenticated users; its security boundary needs explicit review and tests before release.
+
+### Existing workflow test data
+
+The two enabled workflow definitions are smoke tests only:
+- “Stage 5 worker smoke workflow” — manual trigger; emits two test events.
+- “Stage 5 approval resume smoke test” — manual trigger; emits a test event, requests approval, then emits a completion event.
+
+Neither is an automatically event-triggered business workflow.
+
+### Architecture decision to apply in Stage 5.1
+
+Use a database-transactional event path:
+
+1. Domain table insert/update trigger writes a validated domain event to `business_events` in the same transaction as the business change.
+2. A controlled dispatcher reacts to each inserted event, finds enabled workflows for the same organisation and matching event type, and creates a workflow run plus durable queue job.
+3. Enforce one run per organisation/workflow/trigger-event with a database uniqueness constraint or equivalent transactional idempotency guard.
+4. The worker remains responsible for execution; it should not be responsible for discovering unprocessed business events by scanning tables.
+5. Keep the first vertical slice narrow: `lead.created` → workflow run → queued job → task creation. Add customer/invoice events only after the lead path passes.
+
+The exact JSON trigger contract and dispatcher implementation must be documented before the migration is written. Do not infer a trigger schema from the two manual smoke tests.
+
+### Current blocker before schema implementation
+
+The repository migration directory is incomplete relative to the live 17-entry migration history. Follow the Supabase CLI's current documented remote-pull workflow and reconcile the baseline before committing the next schema migration. Do not apply speculative DDL directly to the live project.
