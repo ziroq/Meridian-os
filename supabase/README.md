@@ -1,8 +1,8 @@
 # Supabase project operations
 
-The active Meridian Supabase project is csprkdsiqbgvcuuiezsb in the Meridian organisation (account connection named xxr). Do not use the duplicate Meridian project under the Ziroq organisation.
+The active Meridian Supabase project is csprkdsiqbgvcuuiezsb in the Meridian organisation. Do not use the duplicate Meridian project under the Ziroq organisation.
 
-The remote database currently records fifteen applied migrations: eight pre-existing foundation migrations and seven Stage 5 worker migrations created on 2026-12-19. The original eight foundation migration SQL files were not present in the repository when this work resumed. Do not claim a clean database can be recreated from this repository until that baseline is restored and reconciled.
+The remote database records eight original foundation migrations and eight Stage 5 migrations. The original eight foundation migration SQL files were not present in the repository when this work resumed. Do not claim a clean database can be recreated from this repository until that baseline is restored and reconciled.
 
 Tracked Stage 5 migrations:
 - 20261219180000_stage5_durable_job_worker_primitives.sql
@@ -12,8 +12,9 @@ Tracked Stage 5 migrations:
 - 20261219184000_grant_stage5_worker_workflow_access.sql
 - 20261219184500_grant_stage5_worker_event_access.sql
 - 20261219185000_clear_job_error_on_success.sql
+- 20261219190000_stage5_approval_gates_and_resume.sql
 
-The process-jobs Edge Function is tracked at functions/process-jobs/index.ts and deployed to the active project. It uses the project's server-side service-role environment variable and a separate worker token stored in Supabase Vault. Never place either secret in GitHub or browser code.
+The process-jobs Edge Function is tracked at supabase/functions/process-jobs/index.ts and deployed to the active project. It uses the server-side service-role environment variable and a separate worker token stored in Supabase Vault. Never place either secret in GitHub or browser code.
 
 Before the next schema change:
 1. Restore/reconstruct the original eight migration source files from the remote schema and recorded migration history; do not fabricate their SQL from table names.
