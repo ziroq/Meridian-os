@@ -152,18 +152,18 @@ export default function App() {
   async function createWorkspace(event: FormEvent) {
     event.preventDefault(); if (!supabase || !session || workspaceName.trim().length < 2) return;
     setLoadingWorkspace(true); setError("");
-    const { data: org, error: orgError } = await supabase.from("organizations").insert({
-      name: workspaceName.trim(), slug: slugify(workspaceName), created_by: session.user.id
-    }).select("id,name,slug,default_currency").single();
-    if (orgError || !org) { setError(orgError?.message ?? "Workspace could not be created."); setLoadingWorkspace(false); return; }
-    const { error: membershipError } = await supabase.from("organization_memberships").insert({
-      organization_id: org.id, user_id: session.user.id, role: "owner"
+    const { error: createError } = await supabase.rpc("create_workspace", {
+      p_name: workspaceName.trim(),
+      p_slug: slugify(workspaceName)
     });
-    if (membershipError) {
-      setError("Workspace record was created, but owner membership failed: " + membershipError.message);
-      setLoadingWorkspace(false); return;
+    if (createError) {
+      setError(createError.message);
+      setLoadingWorkspace(false);
+      return;
     }
-    setWorkspaceName(""); await loadWorkspaces(); setLoadingWorkspace(false);
+    setWorkspaceName("");
+    await loadWorkspaces();
+    setLoadingWorkspace(false);
   }
 
   async function addCustomer(event: FormEvent) {
