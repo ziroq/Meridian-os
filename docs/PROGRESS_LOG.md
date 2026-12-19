@@ -608,3 +608,15 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Frontend CI run `50531229541` passed after the Demand module implementation. A newer frontend run `50531341463` is also running against the latest branch head.
 
 **Deployment remains blocked:** no production migration applied and no Edge Function deployed. Workflow editing remains disabled until the new snapshot tests, worker type-check and approval/resume behavior are validated.
+
+
+### Immutable snapshot validation result — 2026-12-19
+
+- PostgreSQL run `50531341425` completed with conclusion **success**.
+- SQL migration replay passed with the expanded test proving the run captures the matching `workflow_definition` and `workflow_version`, and that later edits to the mutable workflow row do not change the queued run's snapshot.
+- Worker contract test passed all five checks: input snapshot selected, version read from input snapshot, definition read from input snapshot, no mutable workflow-definition query, recursion marker retained.
+- `deno check supabase/functions/process-jobs/index.ts` completed successfully as part of the same job.
+- The SQL snapshot assertions were made NULL-safe with `IS DISTINCT FROM`, so a missing snapshot fails rather than silently passing.
+- Frontend CI run `50531341463` also completed successfully after the Demand module and current branch changes.
+
+**Current verified state:** synthetic PostgreSQL migration replay, immutable snapshot SQL assertions, worker source-contract checks, Deno worker type-check, and frontend production build all pass. The worker and migration remain branch commits only. Supabase production remains unchanged; no deployment or production test data has been created.
