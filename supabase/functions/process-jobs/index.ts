@@ -61,7 +61,7 @@ async function processWorkflowJob(
 
   const { data: run, error: runError } = await supabase
     .from("workflow_runs")
-    .select("id, organization_id, workflow_id, status, attempt_count, started_at, output_snapshot")
+    .select("id, organization_id, workflow_id, status, attempt_count, started_at, input_snapshot, output_snapshot")
     .eq("id", runId)
     .eq("organization_id", job.organization_id)
     .maybeSingle();
@@ -97,21 +97,19 @@ async function processWorkflowJob(
 
   if (startError) throw new JobFailure(startError.message, true);
 
-  const { data: workflow, error: workflowError } = await supabase
-    .from("workflow_definitions")
-    .select("id, organization_id, definition, is_enabled, version")
-    .eq("id", run.workflow_id)
-    .eq("organization_id", job.organization_id)
-    .maybeSingle();
-
-  if (workflowError) throw new JobFailure(workflowError.message, true);
-  if (!workflow) throw new JobFailure("Workflow definition was not found", false);
-  if (!workflow.is_enabled) throw new JobFailure("Workflow is disabled", false);
-  if (workflow.version !== 1) {
-    throw new JobFailure(`Unsupported workflow version: ${workflow.version}`, false);
+  // Execute the immutable definition captured by the dispatcher. Never fetch the
+  // mutable workflow_definitions row during a queued run.
+  const inputSnapshot = isRecord(run.input_snapshot) ? run.input_snapshot : {};
+  const workflowVersion = inputSnapshot.workflow_version;
+  if (workflowVersion !== 1) {
+    throw new JobFailure(`Unsupported workflow version in execution snapshot: ${String(workflowVersion)}`, false);
   }
-
-  const definition = isRecord(workflow.definition) ? workflow.definition : {};
+  const definition = isRecord(inputSnapshot.workflow_definition)
+    ? inputSnapshot.workflow_definition
+    : null;
+  if (!definition) {
+    throw new JobFailure("Workflow execution snapshot is missing its definition", false);
+  }
   const steps = Array.isArray(definition.steps) ? definition.steps : [];
   if (steps.length > 25) throw new JobFailure("Workflow exceeds the 25-step execution limit", false);
   if (resumeIndex > steps.length) throw new JobFailure("Workflow resume position is invalid", false);
@@ -259,7 +257,7 @@ async function processWorkflowJob(
 
   const finishedAt = new Date().toISOString();
   const outputSnapshot = {
-    workflow_version: workflow.version,
+    workflow_version: workflowVersion,
     worker_id: workerId,
     completed_steps: completedSteps,
     completed_at: finishedAt,
