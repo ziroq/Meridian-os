@@ -7,13 +7,14 @@
 - Authentication: user completed email sign-up and confirmation; confirmation email was delivered (reported in spam). Database confirms the latest account has one owner membership and a newly created workspace.
 - Workspace creation: verified against the database; organisation and owner-membership audit records were written.
 - Password recovery: manual end-to-end verification still pending.
-- Stage 5 queue worker: deployed as process-jobs Edge Function, version 2.
+- Stage 5 queue worker: deployed as process-jobs Edge Function, version 3.
 - Queue worker direct smoke test: passed; a synthetic system.health_check job was claimed once and completed with status succeeded.
-- Scheduled worker: meridian-process-jobs is active every minute; scheduled invocation returned HTTP 200 and the worker logged a successful empty batch.
-- Queue tests: supabase/tests/stage5_job_queue.sql executed successfully inside a transaction and rolled back. It covers idempotency, independent worker claims, lease recovery, stale-worker rejection, retry scheduling, completion and dead-lettering.
-- Only system.health_check currently has an executable handler. Unknown job types are rejected and dead-lettered; no customer-facing workflow automation is enabled by this worker.
-- Deno Edge Function CI has been added. Its latest check is pending; an earlier check passed before the worker import was changed to a Deno URL import.
-- The remote database has eight pre-existing migrations plus three Stage 5 worker migrations. The original eight migration source files are not yet present in this repository; restore/reconstruct the baseline migration history before relying on clean-environment replay.
+- Scheduled worker: meridian-process-jobs is active every minute; scheduled invocations return HTTP 200.
+- Event-only workflow smoke test: passed; the worker processed a queued version 1 workflow, emitted two idempotent business events, and marked both workflow run and queue job succeeded.
+- Queue tests: supabase/tests/stage5_job_queue.sql executed successfully inside a transaction and rolled back. It covers queue idempotency, one workflow-execution job per run, independent worker claims, lease recovery, stale-worker rejection, retry scheduling, completion and dead-lettering.
+- Supported workflow step: event.emit only. Approval requests/resume, external actions, full workflow transition tests and operational monitoring remain unfinished.
+- Deno Edge Function CI is enabled; the latest source revision is awaiting its final CI result.
+- The remote database has eight pre-existing migrations plus seven Stage 5 migrations. The original eight migration source files are not yet present in this repository; restore/reconstruct the baseline migration history before relying on clean-environment replay.
 
 ## Required automated tests
 1. Authentication: sign-up, email confirmation, sign-in, sign-out, expired session and recovery.
