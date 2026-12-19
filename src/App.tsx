@@ -8,6 +8,7 @@ import {
   Wallet, Workflow, X
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import WorkflowManager from "./components/WorkflowManager";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
 type Customer = { id: string; name: string; email: string | null; lifecycle_status: string; created_at: string };
@@ -305,6 +306,24 @@ export default function App() {
                 </div>
               </section>
             </>
+          ) : page==="Workflows" && import.meta.env.VITE_ENABLE_WORKFLOW_UI === "true" && workspace ? (
+            <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
+          ) : page==="Workflows" ? (
+            <section className="panel mt-7 max-w-3xl p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-soft text-muted"><Workflow size={18}/></div>
+              <p className="eyebrow mt-4">Stage 5.2 · API deployed</p>
+              <h2 className="mt-2 font-display text-xl font-semibold">Workflow management is awaiting live authorization tests.</h2>
+              <p className="mt-2 text-xs leading-6 text-muted">The secure workflow API is deployed. The application interface is prepared but remains disabled until authenticated owner/admin workflow creation and update tests, plus member/viewer access-denial tests, pass.</p>
+              <div className="mt-5 rounded-xl border border-line bg-surface-soft p-4">
+                <p className="text-[11px] font-semibold">Current safeguards</p>
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-5 text-muted">
+                  <li>API gateway requires a valid Supabase JWT.</li>
+                  <li>Workflow writes require an owner or admin role.</li>
+                  <li>Every request is scoped to the active organization.</li>
+                  <li>Workflow updates require the expected version.</li>
+                </ul>
+              </div>
+            </section>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
               <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
