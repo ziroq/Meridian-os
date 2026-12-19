@@ -241,7 +241,7 @@ function PublicExperience({
   );
 }
 
-function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose:()=>void}) {
+function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin"|"recovery";onClose:()=>void}) {
   const [mode,setMode] = useState<"signup"|"signin"|"recovery">(initialMode);
   const [name,setName] = useState("");
   const [email,setEmail] = useState("");
