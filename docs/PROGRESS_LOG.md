@@ -759,3 +759,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - No frontend deployment, merge, PR, or production business-data mutation was performed.
 - CI was triggered for the frontend integration commit; the latest run is pending. The latest small TypeScript import correction was committed after that run started and requires validation against the branch head.
 - **Next gate:** complete CI on the latest branch head, then perform live authenticated API verification with a controlled owner/admin identity and a member/viewer identity. Do not turn on `VITE_ENABLE_WORKFLOW_UI` before those checks pass.
+
+
+### Stage 5.2 — guarded live acceptance test prepared — 2026-12-19
+
+- Confirmed the latest branch-head Frontend CI run `50534065591` completed successfully on commit `fe4bcc3813e8cacee97ca7ef6de1bdb8068313b2`.
+- Added `scripts/stage5-2-live-smoke.ts` in commit `edbb49aee99d7250faf3f899c45c29194b2edece`. It exercises the deployed endpoint using separate owner, member, viewer and non-member access tokens; checks owner read/create/update, member read and write denial, viewer write denial, cross-tenant denial, version increment and stale-version conflict.
+- Safety: the script refuses to run unless an explicit opt-in environment flag is set. It must target a dedicated test organization. It creates one synthetic workflow and leaves it disabled because the API currently has no delete endpoint. Tokens are read from the local environment and must never be pasted into chat or committed.
+- Browser connector access was unavailable in this session, so no signed-in browser session could be used. No production request, workflow creation, frontend deployment, merge or PR was performed.
+- **Next:** run the guarded script locally with a dedicated test organization and four test-user tokens. If a dedicated test organization and role-specific test identities do not exist, provision those through the user's normal Supabase/Auth administration workflow before running. Keep `VITE_ENABLE_WORKFLOW_UI` off until the live test output is reviewed and all checks pass.
