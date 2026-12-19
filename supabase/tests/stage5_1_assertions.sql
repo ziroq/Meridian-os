@@ -43,10 +43,10 @@ do $snapshot$
 declare captured_snapshot jsonb;
 begin
   select input_snapshot into captured_snapshot from public.workflow_runs limit 1;
-  if captured_snapshot #>> '{workflow_definition,trigger,event_type}' <> 'lead.created' then
+  if captured_snapshot #>> '{workflow_definition,trigger,event_type}' is distinct from 'lead.created' then
     raise exception 'Workflow definition was not frozen in the run input snapshot';
   end if;
-  if captured_snapshot #>> '{workflow_version}' <> '1' then
+  if captured_snapshot #>> '{workflow_version}' is distinct from '1' then
     raise exception 'Workflow version was not captured in the run input snapshot';
   end if;
 
@@ -54,7 +54,7 @@ begin
   set definition = '{"trigger":{"event_type":"invoice.created"},"steps":[{"id":"changed","type":"event.emit","event_type":"changed.event"}]}'::jsonb
   where name = 'Matching lead workflow';
 
-  if (select input_snapshot #>> '{workflow_definition,trigger,event_type}' from public.workflow_runs limit 1) <> 'lead.created' then
+  if (select input_snapshot #>> '{workflow_definition,trigger,event_type}' from public.workflow_runs limit 1) is distinct from 'lead.created' then
     raise exception 'Editing the workflow changed an already queued execution snapshot';
   end if;
 end;
