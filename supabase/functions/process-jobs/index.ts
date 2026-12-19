@@ -23,6 +23,163 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function markWorkflowFailed(
+  supabase: ReturnType<typeof createClient>,
+  job: QueueJob,
+  message: string,
+) {
+  const runId = job.payload?.workflow_run_id;
+  if (typeof runId !== "string") return;
+
+  await supabase
+    .from("workflow_runs")
+    .update({
+      status: "failed",
+      last_error: message.slice(0, 2000),
+      finished_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", runId)
+    .eq("organization_id", job.organization_id)
+    .eq("status", "running");
+}
+
+async function processWorkflowJob(
+  supabase: ReturnType<typeof createClient>,
+  job: QueueJob,
+  workerId: string,
+) {
+  const runId = job.payload?.workflow_run_id;
+  if (typeof runId !== "string") {
+    throw new JobFailure("workflow.execute requires workflow_run_id", false);
+  }
+
+  const { data: run, error: runError } = await supabase
+    .from("workflow_runs")
+    .select("id, organization_id, workflow_id, status, attempt_count, started_at")
+    .eq("id", runId)
+    .eq("organization_id", job.organization_id)
+    .maybeSingle();
+
+  if (runError) throw new JobFailure(runError.message, true);
+  if (!run) throw new JobFailure("Workflow run was not found in this organisation", false);
+
+  if (["succeeded", "cancelled", "waiting_approval"].includes(run.status)) {
+    return { skipped: true, workflow_run_id: run.id, status: run.status };
+  }
+  if (!["queued", "running"].includes(run.status)) {
+    throw new JobFailure(`Workflow run cannot execute from status: ${run.status}`, false);
+  }
+  if (!run.workflow_id) throw new JobFailure("Workflow run has no workflow definition", false);
+
+  const startedAt = run.started_at ?? new Date().toISOString();
+  const { error: startError } = await supabase
+    .from("workflow_runs")
+    .update({
+      status: "running",
+      started_at: startedAt,
+      attempt_count: run.attempt_count + 1,
+      last_error: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", run.id)
+    .eq("organization_id", job.organization_id);
+
+  if (startError) throw new JobFailure(startError.message, true);
+
+  const { data: workflow, error: workflowError } = await supabase
+    .from("workflow_definitions")
+    .select("id, organization_id, definition, is_enabled, version")
+    .eq("id", run.workflow_id)
+    .eq("organization_id", job.organization_id)
+    .maybeSingle();
+
+  if (workflowError) throw new JobFailure(workflowError.message, true);
+  if (!workflow) throw new JobFailure("Workflow definition was not found", false);
+  if (!workflow.is_enabled) throw new JobFailure("Workflow is disabled", false);
+  if (workflow.version !== 1) {
+    throw new JobFailure(`Unsupported workflow version: ${workflow.version}`, false);
+  }
+
+  const definition = isRecord(workflow.definition) ? workflow.definition : {};
+  const steps = Array.isArray(definition.steps) ? definition.steps : [];
+  if (steps.length > 25) throw new JobFailure("Workflow exceeds the 25-step execution limit", false);
+
+  const completedSteps: Array<{ id: string; type: string; status: string }> = [];
+
+  for (const rawStep of steps) {
+    if (!isRecord(rawStep)) throw new JobFailure("Workflow contains an invalid step", false);
+
+    const stepId = rawStep.id;
+    const stepType = rawStep.type;
+    if (typeof stepId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(stepId)) {
+      throw new JobFailure("Workflow step has an invalid id", false);
+    }
+    if (stepType !== "event.emit") {
+      throw new JobFailure(`Unsupported workflow step type: ${String(stepType)}`, false);
+    }
+
+    const eventType = rawStep.event_type;
+    if (typeof eventType !== "string" || !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(eventType)) {
+      throw new JobFailure(`Workflow step ${stepId} has an invalid event_type`, false);
+    }
+
+    const eventPayload = isRecord(rawStep.payload) ? rawStep.payload : {};
+    const { error: eventError } = await supabase
+      .from("business_events")
+      .upsert(
+        {
+          organization_id: job.organization_id,
+          event_type: eventType,
+          schema_version: 1,
+          actor_user_id: null,
+          payload: eventPayload,
+          idempotency_key: `workflow:${run.id}:${stepId}`,
+        },
+        {
+          onConflict: "organization_id,idempotency_key",
+          ignoreDuplicates: true,
+        },
+      );
+
+    if (eventError) throw new JobFailure(eventError.message, true);
+    completedSteps.push({ id: stepId, type: "event.emit", status: "succeeded" });
+  }
+
+  const finishedAt = new Date().toISOString();
+  const outputSnapshot = {
+    workflow_version: workflow.version,
+    worker_id: workerId,
+    completed_steps: completedSteps,
+    completed_at: finishedAt,
+  };
+
+  const { error: finishError } = await supabase
+    .from("workflow_runs")
+    .update({
+      status: "succeeded",
+      output_snapshot: outputSnapshot,
+      last_error: null,
+      finished_at: finishedAt,
+      updated_at: finishedAt,
+    })
+    .eq("id", run.id)
+    .eq("organization_id", job.organization_id)
+    .eq("status", "running");
+
+  if (finishError) throw new JobFailure(finishError.message, true);
+
+  return {
+    workflow_run_id: run.id,
+    status: "succeeded",
+    completed_steps: completedSteps.length,
+  };
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -79,9 +236,10 @@ Deno.serve(async (request: Request) => {
             worker_id: workerId,
           };
           break;
+        case "workflow.execute":
+          result = await processWorkflowJob(supabase, job, workerId);
+          break;
         default:
-          // Unknown job types are never executed. They are made visible in the
-          // dead-letter state until an explicit, reviewed handler is added.
           throw new JobFailure(`No registered handler for job type: ${job.job_type}`, false);
       }
 
@@ -100,8 +258,12 @@ Deno.serve(async (request: Request) => {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown worker error";
       const retryable = error instanceof JobFailure ? error.retryable : true;
-      const retryDelay = Math.min(3600, 15 * (2 ** Math.max(0, job.attempts - 1)));
 
+      if (job.job_type === "workflow.execute" && !retryable) {
+        await markWorkflowFailed(supabase, job, message);
+      }
+
+      const retryDelay = Math.min(3600, 15 * (2 ** Math.max(0, job.attempts - 1)));
       const { data: failureStatus, error: failureError } = await supabase.rpc("fail_job", {
         p_job_id: job.id,
         p_worker_id: workerId,
