@@ -275,8 +275,15 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin"|"recove
           options:{emailRedirectTo:window.location.origin,data:{full_name:name.trim()}}
         });
         if (authError) throw authError;
-        if (data.session) setMessage("Your account is ready. Opening your workspace…");
-        else { setMessage("Check your inbox for Meridian's confirmation email. After confirming, you'll return to your workspace."); setMode("signin"); }
+        if (data.session) {
+          setMessage("Your account is ready. Opening your workspace…");
+        } else if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMessage("An account already exists with this email address. If you first registered with Google, choose Continue with Google to sign in. If you registered with email, use Sign in or Forgot password instead. No new confirmation email is sent for an existing account.");
+          setMode("signin");
+        } else {
+          setMessage("Your account request was accepted. Check your inbox and spam folder for the confirmation email. If nothing arrives, don't keep submitting signup requests; email delivery needs to be checked by the Meridian team.");
+          setMode("signin");
+        }
       } else {
         const {error:authError}=await client.auth.signInWithPassword({email:email.trim(),password});
         if (authError) throw authError;
