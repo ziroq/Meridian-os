@@ -35,9 +35,32 @@ begin
   if exists (select 1 from public.workflow_runs wr join public.workflow_definitions wd on wd.id = wr.workflow_id where wd.name <> 'Matching lead workflow') then raise exception 'Dispatcher started a non-matching or cross-tenant workflow'; end if;
   if not exists (select 1 from public.job_queue jq join public.workflow_runs wr on wr.id::text = jq.payload->>'workflow_run_id' where jq.job_type = 'workflow.execute' and wr.organization_id = '10000000-0000-0000-0000-000000000001') then raise exception 'Queued job does not reference the created workflow run'; end if;
 end;
-$$;
+$;
 
-do $$
+-- The run must retain the exact definition that matched the event, even if the
+-- mutable workflow definition is edited after queueing.
+do $
+declare captured_snapshot jsonb;
+begin
+  select input_snapshot into captured_snapshot from public.workflow_runs limit 1;
+  if captured_snapshot #>> '{workflow_definition,trigger,event_type}' <> 'lead.created' then
+    raise exception 'Workflow definition was not frozen in the run input snapshot';
+  end if;
+  if captured_snapshot #>> '{workflow_version}' <> '1' then
+    raise exception 'Workflow version was not captured in the run input snapshot';
+  end if;
+
+  update public.workflow_definitions
+  set definition = '{"trigger":{"event_type":"invoice.created"},"steps":[{"id":"changed","type":"event.emit","event_type":"changed.event"}]}'::jsonb
+  where name = 'Matching lead workflow';
+
+  if (select input_snapshot #>> '{workflow_definition,trigger,event_type}' from public.workflow_runs limit 1) <> 'lead.created' then
+    raise exception 'Editing the workflow changed an already queued execution snapshot';
+  end if;
+end;
+$;
+
+do $
 begin
   if has_table_privilege('authenticated', 'public.business_events', 'INSERT') then raise exception 'authenticated still has business_events INSERT'; end if;
   if has_table_privilege('authenticated', 'public.workflow_definitions', 'INSERT') then raise exception 'authenticated still has workflow_definitions INSERT'; end if;
