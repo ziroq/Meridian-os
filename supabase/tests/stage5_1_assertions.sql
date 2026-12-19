@@ -21,7 +21,7 @@ insert into public.leads (organization_id, full_name, email, source, status, own
 values ('10000000-0000-0000-0000-000000000001', 'Test Lead', 'lead@example.test', 'website', 'new', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 reset role;
 
-do $$
+do $main$
 declare event_count integer; run_count integer; job_count integer; matching_run_count integer;
 begin
   select count(*) into event_count from public.business_events where organization_id = '10000000-0000-0000-0000-000000000001' and event_type = 'lead.created';
@@ -35,7 +35,7 @@ begin
   if exists (select 1 from public.workflow_runs wr join public.workflow_definitions wd on wd.id = wr.workflow_id where wd.name <> 'Matching lead workflow') then raise exception 'Dispatcher started a non-matching or cross-tenant workflow'; end if;
   if not exists (select 1 from public.job_queue jq join public.workflow_runs wr on wr.id::text = jq.payload->>'workflow_run_id' where jq.job_type = 'workflow.execute' and wr.organization_id = '10000000-0000-0000-0000-000000000001') then raise exception 'Queued job does not reference the created workflow run'; end if;
 end;
-$;
+$main$;
 
 -- The run must retain the exact definition that matched the event, even if the
 -- mutable workflow definition is edited after queueing.
