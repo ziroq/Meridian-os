@@ -11,6 +11,7 @@ const checks = [
   ["increments workflow version on update", /version: Number\(expectedVersion\) \+ 1/],
   ["limits action types to implemented actions", /raw\.type === "event\.emit"[\s\S]*?raw\.type === "approval\.request"/],
   ["caps workflow size", /value\.steps\.length > 25/],
+  ["rejects duplicate workflow step IDs", /stepIds\\.has\\(raw\\.id\\)/],
   ["validates merged event-trigger configuration before writing", /const nextTriggerType[\s\S]*?if \(nextTriggerType === "event"[\s\S]*?const \{ data, error \} = await admin[\s\S]*?\.update\(/],
   ["does not expose a browser-side service role key", /Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/],
 ];
