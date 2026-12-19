@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, recovery/schema-baseline-reconstruction]
   pull_request:
     branches: [main]
   workflow_dispatch:
