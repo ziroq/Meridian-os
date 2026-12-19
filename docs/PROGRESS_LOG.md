@@ -300,3 +300,17 @@ supabase pull --dry-run --remote=csprkdsiqbgvcuuiezsb --with-migration-history
 ```
 
 Inspect the reported target and planned file operations. Do not run the non-dry-run pull until the user has reviewed and approved the exact effects, especially the remote migration-history update. After the baseline is safely reconciled, continue with the Stage 5.1 event publication/dispatch migration.
+
+
+## 11. Live-schema recovery snapshot — 2026-12-19
+
+A read-only catalog extraction was completed against the correct active project `csprkdsiqbgvcuuiezsb`. A forensic snapshot was committed on branch `recovery/schema-baseline-reconstruction`:
+
+- `supabase/recovery/live_schema_snapshot_20261219.sql`
+- Snapshot includes reconstructed public base-table columns/defaults/constraints, public/private function definitions, public triggers, public indexes, public RLS enablement and policies, and public views.
+- The SQL was generated from PostgreSQL catalogs, not recovered from the missing original migration files.
+- Production was not modified.
+
+**Recovery status: partial; not a verified migration baseline.** The snapshot is deliberately labelled forensic and must not be replayed as-is. Its table DDL is not yet dependency-ordered for foreign-key creation; extension/type/grant coverage and Supabase-managed dependencies require additional extraction; and no clean database replay has been run. The Supabase connector provides catalog inspection and SQL execution but no native `pg_dump`/schema-export operation or disposable clean database target in this workflow.
+
+Do not mark migration recovery complete or start Stage 5.1 schema changes until a complete, dependency-ordered baseline is validated in a clean Supabase environment. Keep the active production database untouched. The next required work is to finish the missing catalog sections, normalize ordering and permissions, then validate replay; if no clean target can be provisioned, obtain a proper `pg_dump --schema-only` export through a database connection/CLI and use that as the authoritative baseline.
