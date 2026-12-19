@@ -788,3 +788,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Acceptance checks cover owner create/update, admin create, member read and write denial, viewer write denial, non-member denial, stale-version conflict, and invalid-token rejection. Temporary organization, memberships, workflows and Auth users are cleaned up in a finally block.
 - The existing mocked request-handler suite remains in place as fast unit coverage. The new job is separate and isolated; no production credentials, identities, data, schema, deployments, merge, or PR are involved.
 - **Validation boundary:** this verifies the deployed handler source against a real local Supabase Auth/PostgREST stack. It does not replace a later authenticated request against the production endpoint or prove the hosted deployment's runtime configuration is identical.
+
+### Stage 5.2 — isolated real-auth integration passed — 2026-12-19
+
+- GitHub Actions run [50535955541](https://github.com/ziroq/Meridian-os/actions/runs/50535955541) completed successfully on branch commit `6ca630e2179e67339c41714bd544296524af5930`.
+- Both CI jobs passed: the existing build/security/runtime suite and the new isolated Supabase Auth integration job.
+- The integration job started a disposable local Supabase stack, applied the minimal workflow API fixture, created five temporary Auth identities, signed them in through real Supabase Auth, and exercised the actual exported workflow-definition request handler against local PostgREST.
+- Verified: owner create/update; admin create; member read and write denial; viewer write denial; non-member tenant denial; stale-version conflict; invalid-token rejection. The runner cleaned up its temporary organisation and Auth identities.
+- This is real local Auth/PostgREST integration, not a mocked-only test. It is not a live authenticated request against the hosted production Edge Function, and it does not prove hosted runtime configuration or production tenant behaviour.
+- No production schema, settings, users, workflows, or business data were changed. No frontend deployment, merge, or PR was performed. `VITE_ENABLE_WORKFLOW_UI` remains OFF.
+- **Next gate:** arrange a safe production authenticated acceptance path using dedicated test identities and a dedicated QA organisation, then verify owner/admin read-write and member/viewer/cross-tenant denial against the deployed endpoint. Keep workflow UI gated until that passes.
