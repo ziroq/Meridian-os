@@ -378,3 +378,13 @@ The scan is a narrow text/structure check, not PostgreSQL parsing or execution. 
 - No claim of clean replay validation.
 
 **Status:** partial recovery with documented static evidence. A reproducible migration baseline remains blocked on trusted recovery of the missing source or a complete authoritative schema-only export, followed by isolated replay validation.
+
+
+### Follow-up live function comparison
+
+A read-only comparison of the two available migration functions against the active database confirmed:
+- `private.write_audit_log()` matches the checked-in audit function body; live execute privilege is limited to `postgres`.
+- `public.create_workspace(text, text)` matches the checked-in validation/insert logic. The file explicitly states `SECURITY INVOKER`; the live function relies on PostgreSQL's default invoker mode, which is equivalent.
+- Live execute privileges for `create_workspace` are limited to `authenticated` and `postgres`; no `anon` or `PUBLIC` execute grant was observed.
+
+This strengthens confidence in the two available SQL files' function content and effective grants, but does not prove historical file identity or fix their version-prefix mismatch.
