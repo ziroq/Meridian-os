@@ -404,3 +404,17 @@ Completed a further read-only provider inventory and preserved the deployed work
 - Performance advisor reports 45 unused indexes. No indexes were dropped because the project has tiny test-data volumes and indexes may support future queries/foreign keys.
 
 No production settings, schema, secrets, cron jobs, extensions or deployed functions were changed.
+
+
+## 15. Stage 5.1 event-dispatch contract — 2026-12-19
+
+Completed a fresh read-only inspection of the live Stage 5 contracts and the deployed worker source.
+
+- Confirmed the first UI business writes still create customers/invoices directly; the application does not yet expose lead creation.
+- Confirmed both current enabled workflows are manual smoke workflows, not event-triggered workflows.
+- Confirmed the worker accepts `workflow.execute` jobs with payload `{ workflow_run_id }` and currently executes only `event.emit` and `approval.request` steps.
+- Confirmed `business_events` has organisation-scoped event idempotency and `job_queue` has organisation-scoped job idempotency plus active-run job protection.
+- Confirmed `workflow_runs` has no unique workflow/event constraint; a partial unique index is required to guarantee one run per organisation/workflow/event.
+- Drafted `docs/STAGE_5_1_EVENT_DISPATCH_SPEC.md` defining the narrow `lead.created` vertical slice, event payload allowlist, trigger contract, transactional dispatch design, security gates and ten acceptance tests.
+
+**No production database changes, migrations, Edge Function deployments or synthetic business records were created.** The spec is an implementation contract, not deployed functionality. Stage 5.1 remains in progress. Next: inspect the exact live RLS policies and current schema function ownership/privileges for leads, business_events, workflow_runs and job_queue, then prepare a reviewed migration and isolated test plan.
