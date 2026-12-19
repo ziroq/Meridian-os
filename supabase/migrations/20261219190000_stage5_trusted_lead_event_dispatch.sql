@@ -82,7 +82,8 @@ begin
     select
       wd.id,
       wd.organization_id,
-      wd.version
+      wd.version,
+      wd.definition
     from public.workflow_definitions as wd
     where wd.organization_id = new.organization_id
       and wd.trigger_type = 'event'
@@ -113,7 +114,8 @@ begin
         'entity_type', new.entity_type,
         'entity_id', new.entity_id,
         'payload', new.payload,
-        'workflow_version', workflow_row.version
+        'workflow_version', workflow_row.version,
+        'workflow_definition', workflow_row.definition
       )
     )
     on conflict (organization_id, workflow_id, trigger_event_id)
