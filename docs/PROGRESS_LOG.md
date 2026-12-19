@@ -582,3 +582,29 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - `npm run build` passed TypeScript strict checking and Vite production build for the Demand lead-capture changes.
 - Build output: 21 modules transformed; production bundle generated successfully.
 - This is a build validation only. The branch has not been deployed, and no live lead was created.
+
+
+## 20. Immutable workflow execution snapshots — 2026-12-19
+
+### Implementation
+
+- Updated the Stage 5.1 dispatcher to copy the complete matched `workflow_definitions.definition` JSON and its version into each new run's `workflow_runs.input_snapshot`.
+- Updated `process-jobs` to load `input_snapshot` and execute the captured definition. It no longer reads the mutable `workflow_definitions` row when processing a queued run.
+- Kept mutable execution progress in `output_snapshot`, separate from the immutable input/definition snapshot. This preserves the worker's existing completed-step and approval-resume state model.
+- Read-only live queue check found zero active workflow runs and zero active workflow execute/resume jobs at the time of this change; no existing in-flight jobs require legacy fallback behavior.
+- Updated `docs/STAGE_5_1_EVENT_DISPATCH_SPEC.md` to make immutable definition capture the execution contract.
+
+### Added validation
+
+- Added SQL assertions proving the original workflow definition is captured and remains unchanged in the run snapshot after the mutable workflow row is edited.
+- Added a worker source-contract test ensuring the worker reads `workflow_version` and `workflow_definition` from `input_snapshot`, does not query `workflow_definitions`, and preserves the recursion marker.
+- Extended the PostgreSQL CI workflow to run the worker contract test and `deno check` on the worker source.
+
+### Test status
+
+- Previous stable migration suite run `50530716351` passed before immutable snapshots were added.
+- First snapshot-suite run `50531229497` applied the revised migration successfully but failed in the added SQL assertion block because a dollar-quote delimiter was malformed. This is a test-script failure; it does not establish failure of the migration's snapshot behavior.
+- Corrected the assertion block to use explicit `$main$`, `$snapshot$`, and `$priv$` delimiters. Fresh validation run `50531341425` is queued; worker source-contract and Deno checks are included after the SQL assertions.
+- Frontend CI run `50531229541` passed after the Demand module implementation. A newer frontend run `50531341463` is also running against the latest branch head.
+
+**Deployment remains blocked:** no production migration applied and no Edge Function deployed. Workflow editing remains disabled until the new snapshot tests, worker type-check and approval/resume behavior are validated.
