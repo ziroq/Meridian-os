@@ -51,6 +51,18 @@ BEGIN
     NULL;
   END;
 
+  BEGIN
+    INSERT INTO public.job_queue (organization_id, job_type, payload, idempotency_key)
+    VALUES (v_org, 'workflow.execute', jsonb_build_object('workflow_run_id', 'stage5-test-run'), 'workflow-job-one');
+
+    INSERT INTO public.job_queue (organization_id, job_type, payload, idempotency_key)
+    VALUES (v_org, 'workflow.execute', jsonb_build_object('workflow_run_id', 'stage5-test-run'), 'workflow-job-two');
+
+    RAISE EXCEPTION 'Duplicate workflow run enqueue was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+
   SELECT * INTO v_claimed FROM public.claim_jobs(v_worker_one, 1, 15);
   IF v_claimed.id IS DISTINCT FROM v_job_one THEN
     RAISE EXCEPTION 'First worker did not claim the first queued job';
