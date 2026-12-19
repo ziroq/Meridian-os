@@ -89,7 +89,7 @@ const pageCopy: Record<string, { eyebrow: string; title: string; description: st
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#403836] font-display text-xl font-semibold text-[#F5F4F0]">M</div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20272D] font-display text-xl font-semibold text-[#ECEAE4]">M</div>
       {!compact && <div><div className="font-display text-[19px] font-semibold tracking-[-.045em] text-ink">Meridian OS</div><div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted">Business execution system</div></div>}
     </div>
   );
@@ -141,14 +141,14 @@ function PublicExperience({
   const copy = pageCopy[page];
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-[#EEEAE3]">
-      <div className="flex h-[76px] items-center justify-between border-b border-[#D8D1C8] px-5">
+    <div className="flex h-full flex-col bg-[#E3E1DA]">
+      <div className="flex h-[76px] items-center justify-between border-b border-[#C9C7C0] px-5">
         <Logo />
         <button onClick={() => setMobileNav(false)} className="rounded-lg p-2 text-muted lg:hidden" aria-label="Close navigation"><X size={17}/></button>
       </div>
-      <div className="border-b border-[#D8D1C8] px-4 py-4">
-        <div className="flex items-center gap-2 rounded-xl border border-[#D8D1C8] bg-[#F5F4F0] p-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-[#8F452F]"><Building2 size={16}/></div>
+      <div className="border-b border-[#C9C7C0] px-4 py-4">
+        <div className="flex items-center gap-2 rounded-xl border border-[#C9C7C0] bg-[#ECEAE4] p-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#B8A17E] text-[#5D4935]"><Building2 size={16}/></div>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">Meridian product overview</p><p className="text-[10px] text-muted">No customer workspace connected</p></div>
           <ChevronDown size={14} className="text-muted"/>
         </div>
@@ -166,74 +166,74 @@ function PublicExperience({
           </div>
         ))}
       </nav>
-      <div className="border-t border-[#D8D1C8] p-3">
-        <div className="rounded-xl bg-[#F5F4F0] p-3"><div className="flex items-center gap-2 text-[#A64B31]"><ShieldCheck size={14}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">This public overview contains no customer records or fabricated operating metrics.</p></div>
-        <button onClick={onStart} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C7603C] px-3 text-xs font-semibold text-white hover:bg-[#A64B31]"><Plus size={14}/>Create your workspace</button>
+      <div className="border-t border-[#C9C7C0] p-3">
+        <div className="rounded-xl bg-[#ECEAE4] p-3"><div className="flex items-center gap-2 text-[#6D533B]"><ShieldCheck size={14}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">This public overview contains no customer records or fabricated operating metrics.</p></div>
+        <button onClick={onStart} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#8C6F4E] px-3 text-xs font-semibold text-white hover:bg-[#6D533B]"><Plus size={14}/>Create your workspace</button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F4F0] text-[#403836]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] border-r border-[#D8D1C8] lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-[#ECEAE4] text-[#20272D]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] border-r border-[#C9C7C0] lg:block">{sidebar}</aside>
       {mobileNav && <div className="fixed inset-0 z-40 bg-[#292321]/35 lg:hidden" onClick={() => setMobileNav(false)}><aside className="h-full w-[min(300px,88vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
       <div className="min-h-screen lg:pl-[252px]">
-        <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#D8D1C8] bg-[#F5F4F0]/95 px-4 backdrop-blur sm:px-7">
+        <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#C9C7C0] bg-[#ECEAE4]/95 px-4 backdrop-blur sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <button onClick={() => setMobileNav(true)} className="rounded-lg p-2 lg:hidden" aria-label="Open navigation"><Menu size={18}/></button>
             <div className="min-w-0"><p className="truncate text-[10px] text-muted">Meridian OS / {page}</p><p className="hidden text-[10px] text-muted sm:block">Business execution, made clear.</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#D8D1C8] px-3 py-1.5 text-[10px] text-muted md:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#C7603C]"/>Product overview</span>
-            <button onClick={onSignIn} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#403836] hover:bg-[#EEEAE3]">Sign in</button>
-            <button onClick={onStart} className="rounded-lg bg-[#C7603C] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#A64B31]">Get started</button>
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#C9C7C0] px-3 py-1.5 text-[10px] text-muted md:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#8C6F4E]"/>Product overview</span>
+            <button onClick={onSignIn} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#20272D] hover:bg-[#E3E1DA]">Sign in</button>
+            <button onClick={onStart} className="rounded-lg bg-[#8C6F4E] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#6D533B]">Get started</button>
           </div>
         </header>
 
         <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8">
           <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#A64B31]">Business execution system</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em] sm:text-[34px]">{page === "Overview" ? "Your business, at a glance." : page}</h1><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{page === "Overview" ? "See how demand, customers, delivery and cash connect in one operating picture." : copy?.description}</p></div>
-            <button onClick={() => setHelpOpen(v => !v)} className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#D8D1C8] bg-[#EEEAE3] px-3 py-2 text-[11px] font-medium text-ink hover:bg-white"><CircleHelp size={14}/>How Meridian works</button>
+            <div><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#6D533B]">Business execution system</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em] sm:text-[34px]">{page === "Overview" ? "Your business, at a glance." : page}</h1><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{page === "Overview" ? "See how demand, customers, delivery and cash connect in one operating picture." : copy?.description}</p></div>
+            <button onClick={() => setHelpOpen(v => !v)} className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#C9C7C0] bg-[#E3E1DA] px-3 py-2 text-[11px] font-medium text-ink hover:bg-white"><CircleHelp size={14}/>How Meridian works</button>
           </div>
 
-          {helpOpen && <section className="mb-5 rounded-xl border border-[#E2B49F] bg-[#F8E9E1] p-4"><div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 text-[#A64B31]"/><div><p className="text-xs font-semibold">One connected view of business execution</p><p className="mt-1 max-w-3xl text-xs leading-5 text-[#765247]">Meridian connects the path from finding a potential customer to winning the work, delivering it and collecting payment. Each section makes one part of that journey easier to see and manage. Create an account when you are ready to configure your own workspace.</p></div></div></section>}
+          {helpOpen && <section className="mb-5 rounded-xl border border-[#E2B49F] bg-[#E8E4DC] p-4"><div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 text-[#6D533B]"/><div><p className="text-xs font-semibold">One connected view of business execution</p><p className="mt-1 max-w-3xl text-xs leading-5 text-[#5E5B55]">Meridian connects the path from finding a potential customer to winning the work, delivering it and collecting payment. Each section makes one part of that journey easier to see and manage. Create an account when you are ready to configure your own workspace.</p></div></div></section>}
 
           {page === "Overview" ? (
             <>
-              <section className="relative overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-8 sm:py-9">
-                <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><div className="absolute -right-1 -top-11 h-44 w-44 rounded-full border border-[#F8C0A9]/15"/>
+              <section className="relative overflow-hidden rounded-2xl bg-[#20272D] px-5 py-7 text-[#ECEAE4] sm:px-8 sm:py-9">
+                <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border border-[#B8A17E]/20"/><div className="absolute -right-1 -top-11 h-44 w-44 rounded-full border border-[#B8A17E]/15"/>
                 <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                  <div className="max-w-2xl"><p className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">The customer-to-cash operating system</p><h2 className="mt-3 font-display text-3xl leading-tight tracking-[-.04em] sm:text-[42px]">From first contact to collected cash. One connected system.</h2><p className="mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">Understand what is happening, see what needs attention and coordinate the next step across your business.</p></div>
-                  <button onClick={onStart} className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#F8C0A9] px-4 text-xs font-semibold text-[#403836] hover:bg-[#F4AE91]">Explore with your business <ArrowRight size={15}/></button>
+                  <div className="max-w-2xl"><p className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#B8A17E]">The customer-to-cash operating system</p><h2 className="mt-3 font-display text-3xl leading-tight tracking-[-.04em] sm:text-[42px]">From first contact to collected cash. One connected system.</h2><p className="mt-3 max-w-xl text-xs leading-6 text-[#D7D9D8]">Understand what is happening, see what needs attention and coordinate the next step across your business.</p></div>
+                  <button onClick={onStart} className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#B8A17E] px-4 text-xs font-semibold text-[#20272D] hover:bg-[#F4AE91]">Explore with your business <ArrowRight size={15}/></button>
                 </div>
               </section>
 
-              <section className="mt-5 rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5 sm:p-6">
-                <p className="text-[9px] font-semibold uppercase tracking-[.14em] text-[#A64B31]">Architecture direction</p>
+              <section className="mt-5 rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5 sm:p-6">
+                <p className="text-[9px] font-semibold uppercase tracking-[.14em] text-[#6D533B]">Architecture direction</p>
                 <h2 className="mt-2 font-display text-xl font-semibold">One execution layer across the business.</h2>
                 <p className="mt-2 max-w-3xl text-xs leading-6 text-muted">Meridian is being engineered to connect business records, events, workflows, people, AI capabilities and external systems. This public overview explains the intended architecture; it does not present simulated operating results as live product functionality.</p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {[["Unified business context","Connected records and relationships across business functions."],["Event-driven workflows","Business events can initiate controlled, traceable processes."],["Human and AI execution","People and authorized AI capabilities work through shared controls."],["Open integration layer","APIs and integrations connect existing business systems."]].map(([label,detail])=><div key={label} className="rounded-lg bg-[#F5F4F0] p-4"><p className="text-xs font-semibold">{label}</p><p className="mt-2 text-[10px] leading-5 text-muted">{detail}</p></div>)}
+                  {[["Unified business context","Connected records and relationships across business functions."],["Event-driven workflows","Business events can initiate controlled, traceable processes."],["Human and AI execution","People and authorized AI capabilities work through shared controls."],["Open integration layer","APIs and integrations connect existing business systems."]].map(([label,detail])=><div key={label} className="rounded-lg bg-[#ECEAE4] p-4"><p className="text-xs font-semibold">{label}</p><p className="mt-2 text-[10px] leading-5 text-muted">{detail}</p></div>)}
                 </div>
               </section>
 
-              <section className="mt-5 rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5">
-                <div className="flex items-center gap-2"><Activity size={15} className="text-[#A64B31]"/><h2 className="font-display text-lg font-semibold">One connected business journey</h2></div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{[["01","Demand","Capture and qualify"],["02","Revenue","Convert opportunities"],["03","Operations","Deliver the work"],["04","Cash","Collect and reconcile"],["05","Intelligence","See what needs action"]].map(([number,label,detail])=><div key={number} className="rounded-lg bg-[#F5F4F0] p-3"><p className="text-[9px] font-semibold text-[#A64B31]">{number}</p><p className="mt-2 text-xs font-semibold">{label}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></div>)}</div>
+              <section className="mt-5 rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5">
+                <div className="flex items-center gap-2"><Activity size={15} className="text-[#6D533B]"/><h2 className="font-display text-lg font-semibold">One connected business journey</h2></div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{[["01","Demand","Capture and qualify"],["02","Revenue","Convert opportunities"],["03","Operations","Deliver the work"],["04","Cash","Collect and reconcile"],["05","Intelligence","See what needs action"]].map(([number,label,detail])=><div key={number} className="rounded-lg bg-[#ECEAE4] p-3"><p className="text-[9px] font-semibold text-[#6D533B]">{number}</p><p className="mt-2 text-xs font-semibold">{label}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></div>)}</div>
               </section>
             </>
           ) : (
-            <section className="rounded-xl border border-[#D8D1C8] bg-[#EEEAE3] p-5 sm:p-7">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8C0A9] text-[#8F452F]"><Sparkles size={18}/></div>
-              <p className="mt-5 text-[9px] font-semibold uppercase tracking-[.16em] text-[#A64B31]">{copy?.eyebrow}</p>
+            <section className="rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B8A17E] text-[#5D4935]"><Sparkles size={18}/></div>
+              <p className="mt-5 text-[9px] font-semibold uppercase tracking-[.16em] text-[#6D533B]">{copy?.eyebrow}</p>
               <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold tracking-[-.035em] sm:text-3xl">{copy?.title}</h2>
               <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{copy?.description}</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#F5F4F0] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#A64B31]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Planned capability — not yet released.</p></div></div>)}</div>
-              <div className="mt-6 rounded-lg border border-[#D8D1C8] bg-[#F5F4F0] p-4"><p className="text-[11px] font-semibold">You are viewing the product preview</p><p className="mt-1 text-[11px] leading-5 text-muted">No business records are being created or changed here. Create your workspace to configure this area with your own data.</p><button onClick={onStart} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#C7603C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#A64B31]">Create your workspace <ArrowRight size={14}/></button></div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#ECEAE4] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#6D533B]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Planned capability — not yet released.</p></div></div>)}</div>
+              <div className="mt-6 rounded-lg border border-[#C9C7C0] bg-[#ECEAE4] p-4"><p className="text-[11px] font-semibold">You are viewing the product preview</p><p className="mt-1 text-[11px] leading-5 text-muted">No business records are being created or changed here. Create your workspace to configure this area with your own data.</p><button onClick={onStart} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#8C6F4E] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#6D533B]">Create your workspace <ArrowRight size={14}/></button></div>
             </section>
           )}
 
-          <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#D8D1C8] pt-4 text-[10px] text-muted sm:flex-row"><span>Meridian OS · Business execution, made clear.</span><span>Public preview · No account required</span></footer>
+          <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#C9C7C0] pt-4 text-[10px] text-muted sm:flex-row"><span>Meridian OS · Business execution, made clear.</span><span>Public preview · No account required</span></footer>
         </main>
       </div>
       {authOpen && <AuthDialog initialMode={initialMode} onClose={onClose}/>}
@@ -321,32 +321,32 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin"|"recove
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#292321]/45 px-4 py-8 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
-      <section role="dialog" aria-modal="true" aria-labelledby="meridian-auth-title" className="relative my-auto w-full max-w-md rounded-2xl border border-[#D8D1C8] bg-[#F5F4F0] p-6 shadow-2xl sm:p-8">
-        <button onClick={onClose} aria-label="Close sign in" className="absolute right-4 top-4 rounded-lg p-2 text-muted hover:bg-[#EEEAE3]"><X size={17}/></button>
+      <section role="dialog" aria-modal="true" aria-labelledby="meridian-auth-title" className="relative my-auto w-full max-w-md rounded-2xl border border-[#C9C7C0] bg-[#ECEAE4] p-6 shadow-2xl sm:p-8">
+        <button onClick={onClose} aria-label="Close sign in" className="absolute right-4 top-4 rounded-lg p-2 text-muted hover:bg-[#E3E1DA]"><X size={17}/></button>
         <Logo/>
-        <p className="mt-7 text-[9px] font-semibold uppercase tracking-[.16em] text-[#A64B31]">Your business workspace starts here</p>
+        <p className="mt-7 text-[9px] font-semibold uppercase tracking-[.16em] text-[#6D533B]">Your business workspace starts here</p>
         <h2 id="meridian-auth-title" className="mt-2 font-display text-2xl font-semibold tracking-[-.035em]">{mode==="signup"?"Create your Meridian account":mode==="recovery"?"Set a new password":"Welcome back"}</h2>
         <p className="mt-2 text-xs leading-5 text-muted">{mode==="signup"?"One connected workspace for your customers, operations and cash.":mode==="recovery"?"Choose a new password for your Meridian account.":"Sign in to continue to your Meridian workspace."}</p>
 
-        {friendlyError && <p role="alert" className="mt-4 rounded-lg border border-[#E2B49F] bg-[#F8E9E1] p-3 text-xs leading-5 text-[#843E2C]">{friendlyError}</p>}
-        {message && <p role="status" className="mt-4 rounded-lg border border-[#D8D1C8] bg-[#EEEAE3] p-3 text-xs leading-5 text-ink">{message}</p>}
+        {friendlyError && <p role="alert" className="mt-4 rounded-lg border border-[#E2B49F] bg-[#E8E4DC] p-3 text-xs leading-5 text-[#843E2C]">{friendlyError}</p>}
+        {message && <p role="status" className="mt-4 rounded-lg border border-[#C9C7C0] bg-[#E3E1DA] p-3 text-xs leading-5 text-ink">{message}</p>}
 
-        {mode!=="recovery" && <><button type="button" onClick={googleSignIn} disabled={busy} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#C6C0B8] bg-white px-4 text-xs font-semibold text-[#403836] hover:bg-[#FAF9F6] disabled:opacity-60">
+        {mode!=="recovery" && <><button type="button" onClick={googleSignIn} disabled={busy} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#B9B8B1] bg-white px-4 text-xs font-semibold text-[#20272D] hover:bg-[#F4F2EC] disabled:opacity-60">
           <GoogleMark/>Continue with Google
         </button>
-        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-[#D8D1C8]"/><span className="text-[10px] text-muted">or continue with email</span><div className="h-px flex-1 bg-[#D8D1C8]"/></div></>}
+        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-[#C9C7C0]"/><span className="text-[10px] text-muted">or continue with email</span><div className="h-px flex-1 bg-[#C9C7C0]"/></div></>}
 
         <form onSubmit={submit} className="space-y-3">
-          {mode==="signup" && <label className="block text-xs font-medium">Your name<input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>}
-          {mode!=="recovery" && <label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>}
-          <label className="block text-xs font-medium">{mode==="recovery"?"New password":"Password"}<input required minLength={8} type="password" autoComplete={mode!=="signin"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>
-          {mode==="signin" && <div className="text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-[11px] font-medium text-[#A64B31] underline underline-offset-4 disabled:opacity-50">Forgot password?</button></div>}
-          <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#C7603C] px-4 text-xs font-semibold text-white hover:bg-[#A64B31] disabled:opacity-60">{busy?<LoaderCircle className="animate-spin" size={15}/>:<ArrowRight size={15}/>} {mode==="signup"?"Create account":mode==="recovery"?"Update password":"Sign in with email"}</button>
+          {mode==="signup" && <label className="block text-xs font-medium">Your name<input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>}
+          {mode!=="recovery" && <label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>}
+          <label className="block text-xs font-medium">{mode==="recovery"?"New password":"Password"}<input required minLength={8} type="password" autoComplete={mode!=="signin"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>
+          {mode==="signin" && <div className="text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-[11px] font-medium text-[#6D533B] underline underline-offset-4 disabled:opacity-50">Forgot password?</button></div>}
+          <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#8C6F4E] px-4 text-xs font-semibold text-white hover:bg-[#6D533B] disabled:opacity-60">{busy?<LoaderCircle className="animate-spin" size={15}/>:<ArrowRight size={15}/>} {mode==="signup"?"Create account":mode==="recovery"?"Update password":"Sign in with email"}</button>
         </form>
 
         {mode!=="recovery" && <button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");}} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{mode==="signup"?"Already have an account? Sign in":"New to Meridian? Create an account"}</button>}
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><LockKeyhole size={12}/>Secure account access · Your business data stays private</p>
-        {!isSupabaseConfigured && <p className="mt-3 text-center text-[10px] text-[#A64B31]">Account services are not connected in this deployment yet.</p>}
+        {!isSupabaseConfigured && <p className="mt-3 text-center text-[10px] text-[#6D533B]">Account services are not connected in this deployment yet.</p>}
       </section>
     </div>
   );
