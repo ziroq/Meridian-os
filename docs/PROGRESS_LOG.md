@@ -750,3 +750,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - A log query after deployment returned no invocation records for this function. An external unauthenticated request probe could not be completed through the available connected tools. No authenticated positive smoke test has been performed; it requires a signed-in application session/test identity.
 - No production schema or business data was changed by deployment. No workflow definitions were created or modified.
 - **Gate:** deployed and configuration-verified; live authenticated behavior remains unverified. Do not mark Stage 5.2 complete or connect workflow editing in the UI until an authenticated owner/admin read/write smoke test and member/viewer denial test pass.
+
+### Stage 5.2 — gated workflow application integration — 2026-12-19
+
+- Added `src/components/WorkflowManager.tsx` with tenant-scoped API calls through the signed-in Supabase client. It supports listing workflows, creating disabled event-triggered workflows, and version-checked enable/disable updates. The UI exposes only the currently supported `event.emit` action and validates the JSON payload as an object.
+- Integrated the manager into the existing Workflows navigation route in `src/App.tsx`.
+- **Feature gate remains OFF by default:** `VITE_ENABLE_WORKFLOW_UI` must be explicitly set to `true` before the manager renders. Until the live authenticated owner/admin and member/viewer tests pass, the default screen displays the validation gate and workflow editing remains unavailable.
+- No frontend deployment, merge, PR, or production business-data mutation was performed.
+- CI was triggered for the frontend integration commit; the latest run is pending. The latest small TypeScript import correction was committed after that run started and requires validation against the branch head.
+- **Next gate:** complete CI on the latest branch head, then perform live authenticated API verification with a controlled owner/admin identity and a member/viewer identity. Do not turn on `VITE_ENABLE_WORKFLOW_UI` before those checks pass.
