@@ -2,7 +2,7 @@
 
 The active Meridian Supabase project is csprkdsiqbgvcuuiezsb in the Meridian organisation (account connection named xxr). Do not use the duplicate Meridian project under the Ziroq organisation.
 
-The remote database currently records fourteen applied migrations: eight pre-existing foundation migrations and six Stage 5 worker migrations created on 2026-12-19. The original eight foundation migration SQL files were not present in the repository when this work resumed. Do not claim a clean database can be recreated from this repository until that baseline is restored and reconciled.
+The remote database currently records fifteen applied migrations: eight pre-existing foundation migrations and seven Stage 5 worker migrations created on 2026-12-19. The original eight foundation migration SQL files were not present in the repository when this work resumed. Do not claim a clean database can be recreated from this repository until that baseline is restored and reconciled.
 
 Tracked Stage 5 migrations:
 - 20261219180000_stage5_durable_job_worker_primitives.sql
@@ -11,6 +11,7 @@ Tracked Stage 5 migrations:
 - 20261219183000_stage5_workflow_run_job_idempotency.sql
 - 20261219184000_grant_stage5_worker_workflow_access.sql
 - 20261219184500_grant_stage5_worker_event_access.sql
+- 20261219185000_clear_job_error_on_success.sql
 
 The process-jobs Edge Function is tracked at functions/process-jobs/index.ts and deployed to the active project. It uses the project's server-side service-role environment variable and a separate worker token stored in Supabase Vault. Never place either secret in GitHub or browser code.
 
