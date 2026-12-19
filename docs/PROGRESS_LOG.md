@@ -768,3 +768,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Safety: the script refuses to run unless an explicit opt-in environment flag is set. It must target a dedicated test organization. It creates one synthetic workflow and leaves it disabled because the API currently has no delete endpoint. Tokens are read from the local environment and must never be pasted into chat or committed.
 - Browser connector access was unavailable in this session, so no signed-in browser session could be used. No production request, workflow creation, frontend deployment, merge or PR was performed.
 - **Next:** run the guarded script locally with a dedicated test organization and four test-user tokens. If a dedicated test organization and role-specific test identities do not exist, provision those through the user's normal Supabase/Auth administration workflow before running. Keep `VITE_ENABLE_WORKFLOW_UI` off until the live test output is reviewed and all checks pass.
+
+
+### Stage 5.2 — live test made runnable and setup documented — 2026-12-19
+
+- Updated `scripts/stage5-2-live-smoke.ts` in commit `a3fdf72915356c21c77b1d2a2396f4f71cb34066` so it signs the four test identities in locally through Supabase Auth. Passwords remain local environment variables; no access tokens need to be copied or shared.
+- Updated CI in commit `07fdfc3ec4f4091c4de84b88e987a195dba70dea` to type-check the guarded live acceptance script.
+- Added `docs/STAGE5_2_LIVE_ACCEPTANCE_SETUP.md` in commit `d86287c8005ad8155bf506e11d2825d5bfd812d9`. It documents creating four isolated test identities, a dedicated QA organization, assigning member/viewer roles, and running the test from a local Deno 2 terminal.
+- The test deliberately creates one synthetic workflow and leaves it disabled; it must target the dedicated QA organization because the API has no delete endpoint.
+- No live authenticated requests or production data mutations have been performed. No frontend deployment, merge or PR.
+- **Next:** user creates the four test identities and isolated QA organization, assigns member/viewer roles, and runs the documented test. Engineer reviews sanitized PASS/FAIL output. Keep the UI feature flag off until the test passes.
