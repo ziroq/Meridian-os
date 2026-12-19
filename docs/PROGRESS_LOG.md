@@ -451,3 +451,39 @@ The draft implements:
 Important: this migration has **not** been executed against Supabase. It has not been parser-validated or replay-tested. Before deployment, validate existing duplicate run data, confirm function ownership/privilege semantics, test authenticated lead insertion and rollback behavior, verify service_role worker operation after privilege changes, and ensure the app has a supported secure workflow-definition write path before enabling event-triggered workflows. The current UI still does not create leads, so frontend integration remains a separate required step.
 
 No production database objects or data were changed. Stage 5.1 remains in progress.
+
+
+## 17. Stage 5.1 zero-cost preflight verification — 2026-12-19
+
+Performed additional read-only checks against the active Meridian project after re-reading the committed Stage 5.1 migration draft.
+
+### Verified against live PostgreSQL
+
+- Project remains `ACTIVE_HEALTHY`; PostgreSQL 17.12.
+- The required target columns exist in `leads`, `business_events`, `workflow_definitions`, `workflow_runs` and `job_queue`.
+- The draft's event idempotency target exists: `business_events(organization_id, idempotency_key)` is unique.
+- The draft's queue idempotency target exists: `job_queue(organization_id, idempotency_key)` is unique.
+- Existing active workflow-run queue protection exists on `job_queue` for `workflow.execute` jobs.
+- No duplicate non-null `(organization_id, workflow_id, trigger_event_id)` groups currently exist in `workflow_runs`; the proposed partial unique index has no current data conflict.
+- Neither proposed trigger nor the proposed workflow/event unique index exists in production. The migration remains unapplied.
+- Existing lead INSERT RLS policy is organisation-member scoped.
+- Existing enabled workflow definitions are both `trigger_type='manual'`; neither has an event trigger contract configured.
+- Existing worker claim function remains SECURITY DEFINER, owned by postgres, with an empty search_path.
+
+### Important remaining validation
+
+- The SQL has still not been parsed or replayed in an isolated PostgreSQL database. This environment has no local PostgreSQL parser/server available, and creating a Supabase validation branch incurs compute cost that has not been approved.
+- The workflow dispatcher must be tested with an actual event-triggered workflow definition; current smoke workflows cannot exercise that path.
+- The migration revokes authenticated mutation privileges on workflow definitions as well as internal event/run/queue tables. This is intentional security hardening, but any future workflow editor must write through a separately secured server-side operation. Do not enable workflow editing until that path exists.
+- Verify trigger-function ownership, execution under authenticated lead insertion, transaction rollback, tenant isolation and worker compatibility in an isolated test before applying.
+- The frontend still has no lead creation flow, so the end-to-end vertical slice cannot yet be exercised from the UI.
+- Do not use production inserts as a substitute for isolated tests.
+
+### Current disposition
+
+**Preflight:** schema/constraint compatibility checks passed for the inspected objects; no duplicate-run conflict found.  
+**SQL parser/replay:** not tested.  
+**Migration:** committed draft only; not deployed.  
+**Production:** unchanged.  
+**Next:** obtain a no-cost isolated PostgreSQL validation route or explicit approval for a temporary paid Supabase branch; then fix any replay/test failures before considering production deployment. After database behavior is proven, implement the secure lead-creation path and verify the full lead → event → workflow run → queue → worker execution journey.
+
