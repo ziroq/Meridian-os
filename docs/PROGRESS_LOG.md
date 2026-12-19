@@ -672,3 +672,10 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Source and contract test are committed on `recovery/schema-baseline-reconstruction`; no merge or pull request was created.
 - This Edge Function is **not deployed** and has not yet passed a Deno runtime/type check or end-to-end authenticated API test. Do not enable workflow editing in the UI until those checks pass.
 - Next: wire the contract test into CI, type-check the function, test owner/admin/member and cross-tenant access cases, then decide whether to deploy this API. Afterward connect the workflow UI and AI tool layer through the same server-side capability contract.
+
+
+### Initial CI result
+
+- Added the workflow API contract test to the existing branch CI pipeline.
+- GitHub Actions run `50532174948` executed the new security-contract step successfully. The frontend typecheck/build step was still running at the time of this log update.
+- The source has since also been hardened to reject duplicate workflow step IDs; that latest addition is committed on the same recovery branch and needs a fresh CI run before it is considered validated.
