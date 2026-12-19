@@ -44,3 +44,67 @@ jobs:
 
       - name: Typecheck and build
         run: npm run build
+
+  workflow-auth-integration:
+    name: Workflow API — isolated Supabase Auth integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Create disposable local Supabase project
+        shell: bash
+        run: |
+          mkdir -p /tmp/meridian-auth-integration/supabase/migrations
+          cat > /tmp/meridian-auth-integration/supabase/config.toml <<'TOML'
+          project_id = "meridian-auth-integration"
+
+          [api]
+          enabled = true
+          port = 54321
+          schemas = ["public", "graphql_public"]
+          extra_search_path = ["public", "extensions"]
+          max_rows = 1000
+
+          [db]
+          port = 54322
+          shadow_port = 54320
+          major_version = 17
+
+          [auth]
+          enabled = true
+          site_url = "http://127.0.0.1:3000"
+          additional_redirect_urls = ["http://127.0.0.1:3000"]
+          enable_signup = true
+          jwt_expiry = 3600
+
+          [auth.email]
+          enable_signup = true
+          double_confirm_changes = true
+          enable_confirmations = false
+          secure_password_change = false
+          TOML
+          cd /tmp/meridian-auth-integration
+          supabase start -x studio,storage-api,imgproxy,mailpit,vector,logflare,postgres-meta,supavisor
+
+      - name: Apply minimal isolated schema and run real Auth/API tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env --workdir /tmp/meridian-auth-integration)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/workflow_auth_integration_fixture.sql
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts
