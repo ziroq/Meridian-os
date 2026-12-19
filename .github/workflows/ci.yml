@@ -42,6 +42,9 @@ jobs:
       - name: Type-check guarded live acceptance script
         run: deno check scripts/stage5-2-live-smoke.ts
 
+      - name: Type-check guarded production acceptance runner
+        run: deno check scripts/stage5-2-production-acceptance.ts
+
       - name: Typecheck and build
         run: npm run build
 
