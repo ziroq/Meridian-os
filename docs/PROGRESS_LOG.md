@@ -740,3 +740,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Deployment configuration decision: deploy `workflow-definitions` with gateway JWT verification enabled (`verify_jwt=true`) in addition to its internal Supabase Auth `getUser` verification. Do not copy the worker's `verify_jwt=false` setting; that setting is specific to the worker's separate internal-token authentication model.
 - No deployment, schema change, production test user, or production business-data mutation was performed during this readiness review.
 - **Gate:** source/CI and schema readiness checks pass; a live authenticated API smoke test remains outstanding. Deploy only after explicit authorization, then validate with a controlled authenticated test identity before connecting/enabling workflow editing in the product UI.
+
+### Stage 5.2 — workflow-definitions production deployment — 2026-12-19
+
+- Following explicit user authorization, deployed `supabase/functions/workflow-definitions/index.ts` to production project `csprkdsiqbgvcuuiezsb`.
+- Supabase reports function `workflow-definitions` ACTIVE, version 1, with `verify_jwt=true`. Function ID: `b1a33f51-ea7c-4dde-b1f0-323e96ec5879`; deployed source SHA-256: `50e3a66c1ddaf6933fc8efc5e243cc27ea6943aa34ba4c2157d6fb545f6b6123`.
+- Post-deploy function inventory confirms both `workflow-definitions` v1 (JWT verification enabled) and existing `process-jobs` v7 (unchanged, JWT verification disabled for its internal worker-token model).
+- Retrieved the deployed function bundle and confirmed the deployed source includes the expected bearer-token Supabase Auth verification, server-side service-role access, membership lookup, role checks, organization filters, input validation, and version-checked updates.
+- A log query after deployment returned no invocation records for this function. An external unauthenticated request probe could not be completed through the available connected tools. No authenticated positive smoke test has been performed; it requires a signed-in application session/test identity.
+- No production schema or business data was changed by deployment. No workflow definitions were created or modified.
+- **Gate:** deployed and configuration-verified; live authenticated behavior remains unverified. Do not mark Stage 5.2 complete or connect workflow editing in the UI until an authenticated owner/admin read/write smoke test and member/viewer denial test pass.
