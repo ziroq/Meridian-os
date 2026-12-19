@@ -119,6 +119,18 @@ async function processWorkflowJob(
   const completedSteps: Array<{ id: string; type: string; status: string }> =
     Array.isArray(snapshot.completed_steps) ? snapshot.completed_steps as Array<{ id: string; type: string; status: string }> : [];
 
+  if (resume && Number.isInteger(snapshot.waiting_step_index)) {
+    const approvedStep = steps[Number(snapshot.waiting_step_index)];
+    if (
+      isRecord(approvedStep) &&
+      approvedStep.type === "approval.request" &&
+      typeof approvedStep.id === "string" &&
+      !completedSteps.some((step) => step.id === approvedStep.id)
+    ) {
+      completedSteps.push({ id: approvedStep.id, type: "approval.request", status: "approved" });
+    }
+  }
+
   for (let index = resumeIndex; index < steps.length; index += 1) {
     const rawStep = steps[index];
     if (!isRecord(rawStep)) throw new JobFailure("Workflow contains an invalid step", false);
