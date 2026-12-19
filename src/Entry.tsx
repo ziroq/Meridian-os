@@ -1,0 +1,357 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import {
+  Activity, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness,
+  Building2, CheckCircle2, ChevronDown, CircleHelp, FileText,
+  LayoutDashboard, LoaderCircle, LockKeyhole, Menu, Plus, Settings2,
+  ShieldCheck, Sparkles, Users, Wallet, Workflow, X, Zap
+} from "lucide-react";
+import App from "./App";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+const navigation = [
+  { label: "Overview", icon: LayoutDashboard, group: "Workspace" },
+  { label: "Demand", icon: ArrowUpRight, group: "Business engines" },
+  { label: "Revenue & customers", icon: Users, group: "Business engines" },
+  { label: "Operations", icon: BriefcaseBusiness, group: "Business engines" },
+  { label: "Cash", icon: Wallet, group: "Business engines" },
+  { label: "Intelligence", icon: BarChart3, group: "Business engines" },
+  { label: "Workflows", icon: Workflow, group: "Control" },
+  { label: "Integrations", icon: Zap, group: "Control" },
+  { label: "Team", icon: Building2, group: "Control" },
+  { label: "Reports", icon: FileText, group: "Control" },
+  { label: "Settings", icon: Settings2, group: "Control" }
+];
+
+const pageCopy: Record<string, { eyebrow: string; title: string; description: string; actions: string[] }> = {
+  Demand: {
+    eyebrow: "Stage 6 · Demand engine",
+    title: "Understand where every opportunity begins.",
+    description: "Bring leads, channels, campaigns and follow-up into one traceable demand pipeline.",
+    actions: ["Capture leads from forms and imports", "Keep the source attached to every lead", "Assign ownership and response reminders", "See which opportunities need attention"]
+  },
+  "Revenue & customers": {
+    eyebrow: "Stage 7 · Revenue engine",
+    title: "Keep every customer relationship connected.",
+    description: "Follow the journey from first conversation to qualified opportunity, proposal and customer.",
+    actions: ["One customer record across the business", "Track opportunities and pipeline stages", "Keep conversations and follow-ups together", "Understand conversion and retention"]
+  },
+  Operations: {
+    eyebrow: "Stage 8 · Delivery engine",
+    title: "Make every delivery commitment visible.",
+    description: "Coordinate projects, people, milestones, tasks and delivery evidence after a sale.",
+    actions: ["Create projects from repeatable templates", "Assign owners, tasks and deadlines", "Track milestones and approvals", "Spot delays and completed-but-unbilled work"]
+  },
+  Cash: {
+    eyebrow: "Stage 9 · Cash engine",
+    title: "Know what is owed, what is paid and what needs action.",
+    description: "Keep invoices, payment records, due dates and collection work connected to the customer.",
+    actions: ["Record invoices and verified payments", "Identify overdue and partially paid balances", "Prioritise collection follow-up", "Keep balances separate by currency"]
+  },
+  Intelligence: {
+    eyebrow: "Stage 10 · Intelligence",
+    title: "See what is happening across the business.",
+    description: "Turn verified operating records into useful measures, exceptions and decisions.",
+    actions: ["Monitor customer and revenue movement", "Separate invoiced, collected and outstanding cash", "Find stalled processes and exceptions", "Trace every metric back to its records"]
+  },
+  Workflows: {
+    eyebrow: "Execution foundation",
+    title: "Turn repeatable work into controlled processes.",
+    description: "Coordinate approved steps, owners, triggers and outcomes without hiding what the system has done.",
+    actions: ["Define workflow steps and conditions", "Require approval for consequential actions", "Track execution history and retries", "Verify outcomes before marking work complete"]
+  },
+  Integrations: {
+    eyebrow: "Connected infrastructure",
+    title: "Connect the tools your business already uses.",
+    description: "Bring information together through explicit integrations while keeping control of business data.",
+    actions: ["Connect supported business systems", "Import and validate existing records", "Monitor sync status and errors", "Keep credentials protected"]
+  },
+  Team: {
+    eyebrow: "People and permissions",
+    title: "Give the right people the right access.",
+    description: "Organise your business workspace around owners, administrators and team members.",
+    actions: ["Invite teammates to a workspace", "Assign roles and permissions", "Keep access scoped to an organisation", "Review important account activity"]
+  },
+  Reports: {
+    eyebrow: "Business reporting",
+    title: "Share a clear picture of business performance.",
+    description: "Create evidence-backed reports from the records maintained in Meridian.",
+    actions: ["Review demand and conversion", "Track delivery and operational health", "Understand receivables and collections", "Share useful summaries with your team"]
+  },
+  Settings: {
+    eyebrow: "Workspace configuration",
+    title: "Set Meridian up around your business.",
+    description: "Manage the organisation profile, currency, preferences and connected services.",
+    actions: ["Configure business details and currency", "Manage workspace preferences", "Review connected services", "Control account and security settings"]
+  }
+};
+
+function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20272D] font-display text-xl font-semibold text-[#ECEAE4]">M</div>
+      {!compact && <div><div className="font-display text-[19px] font-semibold tracking-[-.045em] text-ink">Meridian OS</div><div className="text-[9px] font-semibold uppercase tracking-[.16em] text-muted">Business execution system</div></div>}
+    </div>
+  );
+}
+
+export default function Entry() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [initialMode, setInitialMode] = useState<"signup" | "signin" | "recovery">("signup");
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") {
+        setInitialMode("recovery");
+        setAuthOpen(true);
+      }
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  if (session && initialMode !== "recovery") return <App />;
+
+  return (
+    <PublicExperience
+      onStart={() => { setInitialMode("signup"); setAuthOpen(true); }}
+      onSignIn={() => { setInitialMode("signin"); setAuthOpen(true); }}
+      authOpen={authOpen}
+      initialMode={initialMode}
+      onClose={() => setAuthOpen(false)}
+    />
+  );
+}
+
+function PublicExperience({
+  onStart, onSignIn, authOpen, initialMode, onClose
+}: {
+  onStart: () => void;
+  onSignIn: () => void;
+  authOpen: boolean;
+  initialMode: "signup" | "signin" | "recovery";
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState("Overview");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const copy = pageCopy[page];
+
+  const sidebar = (
+    <div className="flex h-full flex-col bg-[#E3E1DA]">
+      <div className="flex h-[76px] items-center justify-between border-b border-[#C9C7C0] px-5">
+        <Logo />
+        <button onClick={() => setMobileNav(false)} className="rounded-lg p-2 text-muted lg:hidden" aria-label="Close navigation"><X size={17}/></button>
+      </div>
+      <div className="border-b border-[#C9C7C0] px-4 py-4">
+        <div className="flex items-center gap-2 rounded-xl border border-[#C9C7C0] bg-[#ECEAE4] p-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#B8A17E] text-[#5D4935]"><Building2 size={16}/></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">Meridian product overview</p><p className="text-[10px] text-muted">No customer workspace connected</p></div>
+          <ChevronDown size={14} className="text-muted"/>
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {["Workspace", "Business engines", "Control"].map(group => (
+          <div key={group} className="mb-5">
+            <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-muted">{group}</p>
+            <div className="space-y-1">
+              {navigation.filter(item => item.group === group).map(item => {
+                const Icon = item.icon;
+                return <button key={item.label} onClick={() => { setPage(item.label); setMobileNav(false); }} className={"nav-item " + (page === item.label ? "nav-item-active" : "")}><Icon size={16}/><span>{item.label}</span></button>;
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-[#C9C7C0] p-3">
+        <div className="rounded-xl bg-[#ECEAE4] p-3"><div className="flex items-center gap-2 text-[#6D533B]"><ShieldCheck size={14}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">This public overview contains no customer records or fabricated operating metrics.</p></div>
+        <button onClick={onStart} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#8C6F4E] px-3 text-xs font-semibold text-white hover:bg-[#6D533B]"><Plus size={14}/>Create your workspace</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#ECEAE4] text-[#20272D]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] border-r border-[#C9C7C0] lg:block">{sidebar}</aside>
+      {mobileNav && <div className="fixed inset-0 z-40 bg-[#292321]/35 lg:hidden" onClick={() => setMobileNav(false)}><aside className="h-full w-[min(300px,88vw)] shadow-2xl" onClick={e => e.stopPropagation()}>{sidebar}</aside></div>}
+      <div className="min-h-screen lg:pl-[252px]">
+        <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#C9C7C0] bg-[#ECEAE4]/95 px-4 backdrop-blur sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button onClick={() => setMobileNav(true)} className="rounded-lg p-2 lg:hidden" aria-label="Open navigation"><Menu size={18}/></button>
+            <div className="min-w-0"><p className="truncate text-[10px] text-muted">Meridian OS / {page}</p><p className="hidden text-[10px] text-muted sm:block">Business execution, made clear.</p></div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#C9C7C0] px-3 py-1.5 text-[10px] text-muted md:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#8C6F4E]"/>Product overview</span>
+            <button onClick={onSignIn} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#20272D] hover:bg-[#E3E1DA]">Sign in</button>
+            <button onClick={onStart} className="rounded-lg bg-[#8C6F4E] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#6D533B]">Get started</button>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8">
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#6D533B]">Business execution system</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em] sm:text-[34px]">{page === "Overview" ? "Your business, at a glance." : page}</h1><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{page === "Overview" ? "See how demand, customers, delivery and cash connect in one operating picture." : copy?.description}</p></div>
+            <button onClick={() => setHelpOpen(v => !v)} className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#C9C7C0] bg-[#E3E1DA] px-3 py-2 text-[11px] font-medium text-ink hover:bg-white"><CircleHelp size={14}/>How Meridian works</button>
+          </div>
+
+          {helpOpen && <section className="mb-5 rounded-xl border border-[#E2B49F] bg-[#E8E4DC] p-4"><div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 text-[#6D533B]"/><div><p className="text-xs font-semibold">One connected view of business execution</p><p className="mt-1 max-w-3xl text-xs leading-5 text-[#5E5B55]">Meridian connects the path from finding a potential customer to winning the work, delivering it and collecting payment. Each section makes one part of that journey easier to see and manage. Create an account when you are ready to configure your own workspace.</p></div></div></section>}
+
+          {page === "Overview" ? (
+            <>
+              <section className="relative overflow-hidden rounded-2xl bg-[#20272D] px-5 py-7 text-[#ECEAE4] sm:px-8 sm:py-9">
+                <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border border-[#B8A17E]/20"/><div className="absolute -right-1 -top-11 h-44 w-44 rounded-full border border-[#B8A17E]/15"/>
+                <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                  <div className="max-w-2xl"><p className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#B8A17E]">The customer-to-cash operating system</p><h2 className="mt-3 font-display text-3xl leading-tight tracking-[-.04em] sm:text-[42px]">From first contact to collected cash. One connected system.</h2><p className="mt-3 max-w-xl text-xs leading-6 text-[#D7D9D8]">Understand what is happening, see what needs attention and coordinate the next step across your business.</p></div>
+                  <button onClick={onStart} className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#B8A17E] px-4 text-xs font-semibold text-[#20272D] hover:bg-[#F4AE91]">Explore with your business <ArrowRight size={15}/></button>
+                </div>
+              </section>
+
+              <section className="mt-5 rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5 sm:p-6">
+                <p className="text-[9px] font-semibold uppercase tracking-[.14em] text-[#6D533B]">Architecture direction</p>
+                <h2 className="mt-2 font-display text-xl font-semibold">One execution layer across the business.</h2>
+                <p className="mt-2 max-w-3xl text-xs leading-6 text-muted">Meridian is being engineered to connect business records, events, workflows, people, AI capabilities and external systems. This public overview explains the intended architecture; it does not present simulated operating results as live product functionality.</p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[["Unified business context","Connected records and relationships across business functions."],["Event-driven workflows","Business events can initiate controlled, traceable processes."],["Human and AI execution","People and authorized AI capabilities work through shared controls."],["Open integration layer","APIs and integrations connect existing business systems."]].map(([label,detail])=><div key={label} className="rounded-lg bg-[#ECEAE4] p-4"><p className="text-xs font-semibold">{label}</p><p className="mt-2 text-[10px] leading-5 text-muted">{detail}</p></div>)}
+                </div>
+              </section>
+
+              <section className="mt-5 rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5">
+                <div className="flex items-center gap-2"><Activity size={15} className="text-[#6D533B]"/><h2 className="font-display text-lg font-semibold">One connected business journey</h2></div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{[["01","Demand","Capture and qualify"],["02","Revenue","Convert opportunities"],["03","Operations","Deliver the work"],["04","Cash","Collect and reconcile"],["05","Intelligence","See what needs action"]].map(([number,label,detail])=><div key={number} className="rounded-lg bg-[#ECEAE4] p-3"><p className="text-[9px] font-semibold text-[#6D533B]">{number}</p><p className="mt-2 text-xs font-semibold">{label}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></div>)}</div>
+              </section>
+            </>
+          ) : (
+            <section className="rounded-xl border border-[#C9C7C0] bg-[#E3E1DA] p-5 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B8A17E] text-[#5D4935]"><Sparkles size={18}/></div>
+              <p className="mt-5 text-[9px] font-semibold uppercase tracking-[.16em] text-[#6D533B]">{copy?.eyebrow}</p>
+              <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold tracking-[-.035em] sm:text-3xl">{copy?.title}</h2>
+              <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{copy?.description}</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">{(copy?.actions ?? []).map(action=><div key={action} className="flex items-start gap-3 rounded-lg bg-[#ECEAE4] p-4"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#6D533B]"/><div><p className="text-xs font-medium">{action}</p><p className="mt-1 text-[10px] text-muted">Planned capability — not yet released.</p></div></div>)}</div>
+              <div className="mt-6 rounded-lg border border-[#C9C7C0] bg-[#ECEAE4] p-4"><p className="text-[11px] font-semibold">You are viewing the product preview</p><p className="mt-1 text-[11px] leading-5 text-muted">No business records are being created or changed here. Create your workspace to configure this area with your own data.</p><button onClick={onStart} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#8C6F4E] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#6D533B]">Create your workspace <ArrowRight size={14}/></button></div>
+            </section>
+          )}
+
+          <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#C9C7C0] pt-4 text-[10px] text-muted sm:flex-row"><span>Meridian OS · Business execution, made clear.</span><span>Public preview · No account required</span></footer>
+        </main>
+      </div>
+      {authOpen && <AuthDialog initialMode={initialMode} onClose={onClose}/>}
+    </div>
+  );
+}
+
+function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin"|"recovery";onClose:()=>void}) {
+  const [mode,setMode] = useState<"signup"|"signin"|"recovery">(initialMode);
+  const [name,setName] = useState("");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [message,setMessage] = useState("");
+
+  async function withBusy(action:()=>Promise<void>) {
+    if (busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  async function submit(event:FormEvent) {
+    event.preventDefault();
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
+    await withBusy(async()=>{
+      if (mode==="recovery") {
+        const {error: updateError}=await client.auth.updateUser({password});
+        if (updateError) throw updateError;
+        setMessage("Your password has been updated. Your Meridian session is ready.");
+        onClose();
+      } else if (mode==="signup") {
+        if (name.trim().length<2) { setError("Enter your name to continue."); return; }
+        const {data,error:authError}=await client.auth.signUp({
+          email:email.trim(),
+          password,
+          options:{emailRedirectTo:window.location.origin,data:{full_name:name.trim()}}
+        });
+        if (authError) throw authError;
+        if (data.session) {
+          setMessage("Your account is ready. Opening your workspace…");
+        } else if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMessage("An account already exists with this email address. If you first registered with Google, choose Continue with Google to sign in. If you registered with email, use Sign in or Forgot password instead. No new confirmation email is sent for an existing account.");
+          setMode("signin");
+        } else {
+          setMessage("Your account request was accepted. Check your inbox and spam folder for the confirmation email. If nothing arrives, don't keep submitting signup requests; email delivery needs to be checked by the Meridian team.");
+          setMode("signin");
+        }
+      } else {
+        const {error:authError}=await client.auth.signInWithPassword({email:email.trim(),password});
+        if (authError) throw authError;
+        setMessage("Signed in. Opening your workspace…");
+      }
+    });
+  }
+
+  async function googleSignIn() {
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
+    await withBusy(async()=>{
+      const {error:authError}=await client.auth.signInWithOAuth({
+        provider:"google",
+        options:{redirectTo:window.location.origin}
+      });
+      if (authError) throw authError;
+    });
+  }
+
+  async function resetPassword() {
+    const client = supabase;
+    if (!client) { setError("Account access is temporarily unavailable."); return; }
+    if (!email.trim()) { setError("Enter your email address first."); return; }
+    await withBusy(async()=>{
+      const {error:authError}=await client.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});
+      if (authError) throw authError;
+      setMessage("If an account exists for that address, a password recovery email will arrive shortly.");
+    });
+  }
+
+  const friendlyError = error.toLowerCase().includes("rate limit") || error.toLowerCase().includes("too many requests")
+    ? "Email requests are temporarily limited by the email provider. To avoid repeated attempts, use Continue with Google or try again later. Meridian will never ask you to keep resending the same email."
+    : error;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#292321]/45 px-4 py-8 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <section role="dialog" aria-modal="true" aria-labelledby="meridian-auth-title" className="relative my-auto w-full max-w-md rounded-2xl border border-[#C9C7C0] bg-[#ECEAE4] p-6 shadow-2xl sm:p-8">
+        <button onClick={onClose} aria-label="Close sign in" className="absolute right-4 top-4 rounded-lg p-2 text-muted hover:bg-[#E3E1DA]"><X size={17}/></button>
+        <Logo/>
+        <p className="mt-7 text-[9px] font-semibold uppercase tracking-[.16em] text-[#6D533B]">Your business workspace starts here</p>
+        <h2 id="meridian-auth-title" className="mt-2 font-display text-2xl font-semibold tracking-[-.035em]">{mode==="signup"?"Create your Meridian account":mode==="recovery"?"Set a new password":"Welcome back"}</h2>
+        <p className="mt-2 text-xs leading-5 text-muted">{mode==="signup"?"One connected workspace for your customers, operations and cash.":mode==="recovery"?"Choose a new password for your Meridian account.":"Sign in to continue to your Meridian workspace."}</p>
+
+        {friendlyError && <p role="alert" className="mt-4 rounded-lg border border-[#E2B49F] bg-[#E8E4DC] p-3 text-xs leading-5 text-[#843E2C]">{friendlyError}</p>}
+        {message && <p role="status" className="mt-4 rounded-lg border border-[#C9C7C0] bg-[#E3E1DA] p-3 text-xs leading-5 text-ink">{message}</p>}
+
+        {mode!=="recovery" && <><button type="button" onClick={googleSignIn} disabled={busy} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#B9B8B1] bg-white px-4 text-xs font-semibold text-[#20272D] hover:bg-[#F4F2EC] disabled:opacity-60">
+          <GoogleMark/>Continue with Google
+        </button>
+        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-[#C9C7C0]"/><span className="text-[10px] text-muted">or continue with email</span><div className="h-px flex-1 bg-[#C9C7C0]"/></div></>}
+
+        <form onSubmit={submit} className="space-y-3">
+          {mode==="signup" && <label className="block text-xs font-medium">Your name<input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>}
+          {mode!=="recovery" && <label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>}
+          <label className="block text-xs font-medium">{mode==="recovery"?"New password":"Password"}<input required minLength={8} type="password" autoComplete={mode!=="signin"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#B9B8B1] bg-white px-3 text-sm outline-none focus:border-[#8C6F4E]"/></label>
+          {mode==="signin" && <div className="text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-[11px] font-medium text-[#6D533B] underline underline-offset-4 disabled:opacity-50">Forgot password?</button></div>}
+          <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#8C6F4E] px-4 text-xs font-semibold text-white hover:bg-[#6D533B] disabled:opacity-60">{busy?<LoaderCircle className="animate-spin" size={15}/>:<ArrowRight size={15}/>} {mode==="signup"?"Create account":mode==="recovery"?"Update password":"Sign in with email"}</button>
+        </form>
+
+        {mode!=="recovery" && <button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");}} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{mode==="signup"?"Already have an account? Sign in":"New to Meridian? Create an account"}</button>}
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><LockKeyhole size={12}/>Secure account access · Your business data stays private</p>
+        {!isSupabaseConfigured && <p className="mt-3 text-center text-[10px] text-[#6D533B]">Account services are not connected in this deployment yet.</p>}
+      </section>
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 32 15.5l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5Z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 32 15.5l5.7-5.7A20 20 0 0 0 6.3 14.7Z"/><path fill="#4CAF50" d="M24 44a20 20 0 0 0 13.4-5.2l-6.2-5.2A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44Z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2A20 20 0 0 0 44 24c0-1.2-.1-2.3-.4-3.5Z"/></svg>;
+}

@@ -16,7 +16,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Environment variable example and safe browser-key boundary documented
 - [x] GitHub source control and Netlify target retained
 - [ ] Local lockfile and repeatable CI build verification
-- [ ] Netlify environment configuration and first successful deployment
+- [x] Netlify production deployment configured and successful
 
 ## Stage 3 — Identity, organisations and multi-tenancy
 - [x] Supabase Auth sign-up, sign-in and sign-out interface
@@ -44,8 +44,12 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Durable job queue schema with attempts, schedule, lease and idempotency fields
 - [x] Database audit history on domain record changes
 - [x] Append-only client permissions for events and audit records
-- [ ] Worker that safely claims, retries and completes queued jobs
-- [ ] Workflow state-transition tests, dead-letter handling and operational monitoring
+- [x] Worker safely claims, retries, completes and recovers queued jobs using lease ownership
+- [x] Non-retryable and exhausted jobs are moved to a visible dead-letter state
+- [x] Event-only workflow execution emits idempotent business events and records run outcomes
+- [x] Owner/admin approval decisions, rejection/expiry handling and idempotent workflow resume
+- [x] Approval/resume smoke test verifies pause → approve → resume → completion
+- [ ] Full workflow state-transition coverage, tenant-isolation tests and operational monitoring
 
 ## Stage 6 — Demand engine
 - [ ] Lead capture, source attribution, assignment and response tracking
@@ -84,4 +88,4 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Security, performance, recovery and production-readiness gates
 
 ## Current release boundary
-The platform foundation is now connected to the designated Supabase project. The current frontend supports authentication, workspace creation, customer records and basic invoice recording/visibility. Other engine navigation is a foundation status view, not a claim that those workflows are live. No production deployment or successful build is claimed until verified.
+The production frontend is deployed and the current CI build passes. Authentication, workspace creation, customer records and basic invoice recording/visibility are connected to the designated Supabase project. The Stage 5 queue worker is deployed and its direct synthetic smoke test and transactional queue tests pass; scheduled execution and full workflow handlers still require verification. Other engine navigation is a foundation status view, not a claim that those workflows are live. Meridian is not yet cleared for first-client production use.

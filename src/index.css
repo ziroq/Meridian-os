@@ -6,24 +6,24 @@
 
 :root {
   font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  color: #403836;
-  background: #F5F4F0;
+  color: #20272D;
+  background: #ECEAE4;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --meridian-ink: #403836;
-  --meridian-muted: #756D67;
-  --meridian-line: #C6C0B8;
-  --meridian-canvas: #F5F4F0;
-  --meridian-surface: #EEEAE3;
-  --meridian-surface-soft: #EAE5DD;
-  --meridian-accent: #C7603C;
-  --meridian-accent-hover: #A64B31;
-  --meridian-accent-soft: #F8C0A9;
-  --meridian-peach: #E9A98F;
-  --meridian-focus: rgba(196, 95, 61, 0.34);
+  --meridian-ink: #20272D;
+  --meridian-muted: #666C70;
+  --meridian-line: #B9B8B1;
+  --meridian-canvas: #ECEAE4;
+  --meridian-surface: #E3E1DA;
+  --meridian-surface-soft: #DFDDD6;
+  --meridian-accent: #8C6F4E;
+  --meridian-accent-hover: #6D533B;
+  --meridian-accent-soft: #B8A17E;
+  --meridian-peach: #A88B68;
+  --meridian-focus: rgba(140, 111, 78, 0.34);
   --meridian-radius-sm: 7px;
   --meridian-radius-md: 10px;
   --meridian-radius-lg: 14px;
@@ -56,12 +56,12 @@ input::placeholder, textarea::placeholder { color: #A59D92; }
   outline-offset: 2px;
 }
 
-::selection { background: #F0D7CA; color: #5B3022; }
+::selection { background: #D8CDBB; color: #292D30; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #C6C0B8;
+  background: #B9B8B1;
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
@@ -79,7 +79,7 @@ input::placeholder, textarea::placeholder { color: #A59D92; }
   }
 
   .nav-item {
-    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#6C625C] transition-colors hover:bg-[#EAE5DD] hover:text-ink;
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#60676A] transition-colors hover:bg-[#DFDDD6] hover:text-ink;
   }
 
   .nav-item-active {
