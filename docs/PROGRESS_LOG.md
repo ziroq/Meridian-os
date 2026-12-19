@@ -418,3 +418,19 @@ Completed a fresh read-only inspection of the live Stage 5 contracts and the dep
 - Drafted `docs/STAGE_5_1_EVENT_DISPATCH_SPEC.md` defining the narrow `lead.created` vertical slice, event payload allowlist, trigger contract, transactional dispatch design, security gates and ten acceptance tests.
 
 **No production database changes, migrations, Edge Function deployments or synthetic business records were created.** The spec is an implementation contract, not deployed functionality. Stage 5.1 remains in progress. Next: inspect the exact live RLS policies and current schema function ownership/privileges for leads, business_events, workflow_runs and job_queue, then prepare a reviewed migration and isolated test plan.
+
+
+### Stage 5.1 security inspection — 2026-12-19
+
+Read the exact live RLS policies and table grants for leads, business_events, workflow_definitions, workflow_runs and job_queue.
+
+- Lead inserts are organisation-member scoped.
+- Business-event inserts are currently allowed to authenticated organisation members when actor_user_id is NULL or equals auth.uid(); this means a client can publish arbitrary event types unless the write path is further restricted.
+- Workflow-run inserts are currently organisation-member scoped.
+- Queue inserts are currently organisation-member scoped and require a queued, unattempted, unlocked initial state. This still allows a client to enqueue arbitrary permitted job types/payloads.
+- Authenticated has broad table-level mutation grants on workflow_definitions, workflow_runs and job_queue. Some operations are blocked by missing RLS policies, but direct write access to internal execution tables is not an acceptable final security boundary.
+- The existing worker uses service_role and can retain server-side access while authenticated direct writes are restricted.
+
+**New release blocker:** Stage 5.1 must include privilege hardening so browser clients cannot forge trusted domain events, create workflow runs, or enqueue jobs directly. The implementation must provide a narrow authenticated lead-creation path and trusted event/dispatch path, with tenant checks and fixed search_path wherever elevated privileges are needed. Updated `docs/STAGE_5_1_EVENT_DISPATCH_SPEC.md` with these findings and gates.
+
+No database changes were made. This was a read-only security inspection.
