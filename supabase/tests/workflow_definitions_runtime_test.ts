@@ -9,7 +9,7 @@ const definition = {
 };
 
 function makeHarness(role: string | null, storedVersion = 1) {
-  const state = { role, storedVersion, writes: 0 };
+  const state = { role, storedVersion, writes: 0, lastWorkflowFilters: {} as Record<string, unknown> };
   const workflow = {
     id: workflowId,
     organization_id: organizationId,
@@ -44,6 +44,9 @@ function makeHarness(role: string | null, storedVersion = 1) {
         return { data: state.role ? { role: state.role } : null, error: null };
       }
       if (this.table !== "workflow_definitions") return { data: null, error: null };
+      state.lastWorkflowFilters = { ...this.filters };
+      if (this.filters.organization_id !== undefined && this.filters.organization_id !== organizationId) return { data: null, error: null };
+      if (this.filters.id !== undefined && this.filters.id !== workflowId) return { data: null, error: null };
       if (this.operation === "insert") {
         state.writes += 1;
         return { data: { ...workflow, ...this.values, version: 1 }, error: null };
@@ -136,6 +139,56 @@ Deno.test("stale workflow version returns conflict", async () => {
   const response = await handler(request("PATCH", { id: workflowId, expected_version: 1, name: "Changed" }));
   assertEquals(response.status, 409);
   assertEquals(state.writes, 0);
+});
+
+
+Deno.test("owner can update a workflow and version increments", async () => {
+  const { handler, state } = makeHarness("owner", 3);
+  const response = await handler(request("PATCH", {
+    id: workflowId,
+    expected_version: 3,
+    name: "Updated follow-up",
+  }));
+  const body = await response.json();
+  assertEquals(response.status, 200);
+  assertEquals(body.workflow.version, 4);
+  assertEquals(body.workflow.name, "Updated follow-up");
+  assertEquals(state.storedVersion, 4);
+  assertEquals(state.writes, 1);
+});
+
+Deno.test("event trigger rejects a missing event type", async () => {
+  const { handler, state } = makeHarness("owner");
+  const invalid = { trigger: {}, steps: [] };
+  const response = await handler(request("POST", {
+    name: "Invalid trigger",
+    trigger_type: "event",
+    definition: invalid,
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(state.writes, 0);
+});
+
+Deno.test("malformed event type is rejected before database writes", async () => {
+  const { handler, state } = makeHarness("owner");
+  const invalid = {
+    trigger: { event_type: "Lead Created!" },
+    steps: [],
+  };
+  const response = await handler(request("POST", {
+    name: "Invalid event",
+    trigger_type: "event",
+    definition: invalid,
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(state.writes, 0);
+});
+
+Deno.test("workflow listing is constrained to the requested organization", async () => {
+  const { handler, state } = makeHarness("member");
+  const response = await handler(request("GET"));
+  assertEquals(response.status, 200);
+  assertEquals(state.lastWorkflowFilters.organization_id, organizationId);
 });
 
 Deno.test("unauthenticated request is rejected", async () => {
