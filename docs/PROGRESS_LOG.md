@@ -778,3 +778,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - The test deliberately creates one synthetic workflow and leaves it disabled; it must target the dedicated QA organization because the API has no delete endpoint.
 - No live authenticated requests or production data mutations have been performed. No frontend deployment, merge or PR.
 - **Next:** user creates the four test identities and isolated QA organization, assigns member/viewer roles, and runs the documented test. Engineer reviews sanitized PASS/FAIL output. Keep the UI feature flag off until the test passes.
+
+
+### Stage 5.2 — automated real-auth integration harness — 2026-12-19
+
+- Added a separate GitHub Actions job that starts a disposable local Supabase stack; it does not link to or contact the production Meridian project.
+- Added a minimal isolated SQL fixture for the three tables consumed by the workflow-definition API. The fixture deliberately avoids replaying the incomplete production migration history and enables RLS while granting service-role access for the API's server-side client.
+- Added an integration runner that creates five temporary local Auth identities, signs each in through real Supabase Auth, assigns owner/admin/member/viewer memberships, and exercises the actual exported Edge Function handler against local Auth and PostgREST.
+- Acceptance checks cover owner create/update, admin create, member read and write denial, viewer write denial, non-member denial, stale-version conflict, and invalid-token rejection. Temporary organization, memberships, workflows and Auth users are cleaned up in a finally block.
+- The existing mocked request-handler suite remains in place as fast unit coverage. The new job is separate and isolated; no production credentials, identities, data, schema, deployments, merge, or PR are involved.
+- **Validation boundary:** this verifies the deployed handler source against a real local Supabase Auth/PostgREST stack. It does not replace a later authenticated request against the production endpoint or prove the hosted deployment's runtime configuration is identical.
