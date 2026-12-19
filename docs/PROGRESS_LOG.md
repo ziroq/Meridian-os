@@ -574,3 +574,11 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - The live lead insert can publish `lead.created` only after the migration is applied. Until then, this UI records leads but does not initiate workflow dispatch.
 
 **Next gate:** complete frontend typecheck/build, then perform Supabase-specific migration review and decide on a safe production deployment window. No paid validation branch has been created.
+
+
+### Frontend build result — 2026-12-19
+
+- Frontend CI run `50530965500` completed successfully.
+- `npm run build` passed TypeScript strict checking and Vite production build for the Demand lead-capture changes.
+- Build output: 21 modules transformed; production bundle generated successfully.
+- This is a build validation only. The branch has not been deployed, and no live lead was created.
