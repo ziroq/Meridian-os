@@ -2,17 +2,18 @@
 
 ## Current verification status — 2026-12-19
 - Active Supabase project: csprkdsiqbgvcuuiezsb; use this project only for Meridian.
-- Frontend typecheck and production build: passed for the current public-entry branch after the atomic workspace-creation fix.
-- Netlify preview for the current branch: ready.
+- Frontend typecheck and production build: passing on recent PR commits; final head-commit check is still running.
+- Netlify previews for the latest branch commits: ready or building; latest head deployment is being verified.
 - Authentication: user completed email sign-up and confirmation; confirmation email was delivered (reported in spam). Database confirms the latest account has one owner membership and a newly created workspace.
 - Workspace creation: verified against the database; organisation and owner-membership audit records were written.
 - Password recovery: manual end-to-end verification still pending.
-- Stage 5 queue worker: deployed as the process-jobs Supabase Edge Function.
-- Queue worker direct smoke test: passed; one synthetic system.health_check job was claimed once and completed with status succeeded.
-- Queue database tests: passed inside a rolled-back transaction for independent worker claims, expired lease recovery, retry scheduling, dead-letter handling and completion.
-- Cron schedule: meridian-process-jobs is active at one-minute intervals; a successful post-fix scheduled run still needs confirmation.
-- Only the system.health_check job type currently has an executable handler. Unknown job types are rejected and dead-lettered; no customer-facing workflow automation is enabled by this worker.
-- The remote database has eight pre-existing migrations plus the Stage 5 worker migrations. The original eight migration source files are not yet present in this repository; restore/reconstruct the baseline migration history before relying on clean-environment replay.
+- Stage 5 queue worker: deployed as process-jobs Edge Function, version 2.
+- Queue worker direct smoke test: passed; a synthetic system.health_check job was claimed once and completed with status succeeded.
+- Scheduled worker: meridian-process-jobs is active every minute; scheduled invocation returned HTTP 200 and the worker logged a successful empty batch.
+- Queue tests: supabase/tests/stage5_job_queue.sql executed successfully inside a transaction and rolled back. It covers idempotency, independent worker claims, lease recovery, stale-worker rejection, retry scheduling, completion and dead-lettering.
+- Only system.health_check currently has an executable handler. Unknown job types are rejected and dead-lettered; no customer-facing workflow automation is enabled by this worker.
+- Deno Edge Function CI has been added. Its latest check is pending; an earlier check passed before the worker import was changed to a Deno URL import.
+- The remote database has eight pre-existing migrations plus three Stage 5 worker migrations. The original eight migration source files are not yet present in this repository; restore/reconstruct the baseline migration history before relying on clean-environment replay.
 
 ## Required automated tests
 1. Authentication: sign-up, email confirmation, sign-in, sign-out, expired session and recovery.
@@ -25,4 +26,4 @@
 8. UI: 320px mobile, tablet and desktop; keyboard access; loading, empty, error and success states.
 
 ## Manual pilot checks
-Use a test workspace and synthetic records only. Confirm that customer creation, invoice creation, outstanding balance and overdue calculations agree with database rows. Test two separate users in two separate workspaces before loading any real customer data. Confirm the worker's scheduled invocation succeeds and monitor queue age, retry count, dead-letter count and function errors.
+Use a test workspace and synthetic records only. Confirm that customer creation, invoice creation, outstanding balance and overdue calculations agree with database rows. Test two separate users in two separate workspaces before loading any real customer data. Monitor queue age, retry count, dead-letter count and function errors. Complete password-recovery testing before first-client onboarding.
