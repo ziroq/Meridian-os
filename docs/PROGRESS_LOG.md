@@ -729,3 +729,14 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - The expanded tests are committed as `b5bea8aea33c420597838faf918d66b9c0a8217f`; their CI result is pending.
 - Tests use mocked Auth/database clients. They provide deterministic request-handler coverage, not a live Supabase authenticated integration test.
 - The workflow-definitions Edge Function remains undeployed. No production schema, settings, functions, or business data were changed.
+
+### Stage 5.2 expanded runtime validation and production readiness review — 2026-12-19
+
+- Expanded runtime-test CI run `50533568392` completed successfully. The security contract, Deno API type-check, workflow handler runtime tests, and frontend typecheck/build all passed.
+- PostgreSQL integration run `50533568386` also completed successfully, including the existing Stage 5.1 migration fixture, immutable worker snapshot contract, and worker Deno type-check.
+- Expanded handler coverage now includes successful workflow PATCH with version increment, missing event trigger rejection, malformed event type rejection, and organization-scoped workflow listing, in addition to the original authorization and conflict cases.
+- Read-only production review confirms `organization_memberships` and `workflow_definitions` exist with the expected columns and role constraint; RLS is enabled on both. Workflow definitions have organization-member RLS policies. The API nevertheless uses the service-role client, so its explicit authenticated membership lookup and organization filters remain the critical authorization boundary.
+- Production Edge Function inventory currently contains `process-jobs` version 7 only. `workflow-definitions` is not deployed.
+- Deployment configuration decision: deploy `workflow-definitions` with gateway JWT verification enabled (`verify_jwt=true`) in addition to its internal Supabase Auth `getUser` verification. Do not copy the worker's `verify_jwt=false` setting; that setting is specific to the worker's separate internal-token authentication model.
+- No deployment, schema change, production test user, or production business-data mutation was performed during this readiness review.
+- **Gate:** source/CI and schema readiness checks pass; a live authenticated API smoke test remains outstanding. Deploy only after explicit authorization, then validate with a controlled authenticated test identity before connecting/enabling workflow editing in the product UI.
