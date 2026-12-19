@@ -1,0 +1,241 @@
+# Meridian Engineering Progress Log
+
+**Last verified:** 2026-12-19  
+**Repository:** `ziroq/Meridian-os`  
+**Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
+**Current roadmap stage:** Stage 5 — Event & Workflow Foundation  
+**Current milestone:** Stage 5.1 — Event production and dispatch
+
+This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
+
+## 1. Product and engineering rules
+
+Meridian is a multi-tenant Business Execution OS. Its shared operating model connects demand, revenue/customers, delivery, cash and intelligence/control.
+
+Non-negotiable implementation rules:
+
+1. Build the backend capability before presenting a UI as operational.
+2. A table, function, navigation item or screen alone does not mean a feature is complete.
+3. Mark a capability **Verified** only after its end-to-end acceptance tests pass against the intended environment.
+4. Separate audit history (what changed) from business events (what happened and what should trigger work).
+5. Separate queued execution from event detection and workflow trigger matching.
+6. Use durable database-backed jobs; do not describe the current one-minute polling worker as instantaneous real-time execution.
+7. Keep tenant isolation and authorisation in PostgreSQL/RLS and server-side code, not just in the UI.
+8. Never expose service-role keys, worker tokens or provider secrets to the browser or repository.
+9. Do not create duplicate tables/functions or overwrite working infrastructure before inspecting the live schema and source.
+10. Use synthetic test data until tenant isolation and workflow safety have been verified.
+
+## 2. Verified project state
+
+### Frontend and repository
+
+- React + TypeScript + Vite application exists in `src/`.
+- Supabase client integration exists.
+- `src/App.tsx` currently implements authentication UI, workspace selection/creation, customer creation/listing, invoice recording/listing, dashboard summaries and audit activity.
+- The sidebar contains Demand, Revenue & Customers, Operations, Cash, Intelligence, Workflows, Integrations, Team, Reports and Settings navigation. Most of these are not complete operational modules; the app currently renders a foundation-status view for unfinished sections.
+- The current customer creation flow inserts into `customers`; invoice creation inserts into `invoices`.
+- The inspected frontend does not yet create leads or publish business events when customers/invoices are created.
+- User manually tested signup: the confirmation email arrived, but landed in spam. This confirms delivery in that test, not inbox placement or complete email-recovery QA.
+
+### Active Supabase project
+
+Project `csprkdsiqbgvcuuiezsb` is `ACTIVE_HEALTHY`. Use this project only; a similarly named duplicate project exists under another connected account and must not be used.
+
+The live public schema includes the shared business model and Stage 5 tables:
+
+- `business_events`
+- `workflow_definitions`
+- `workflow_runs`
+- `job_queue`
+- `approvals`
+- plus organisations/memberships, leads, customers, opportunities, communications, projects, milestones, tasks, quotes, invoices, payments, allocations, integration connections, import jobs and audit logs.
+
+RLS is enabled on the inspected public tables. This must still be tested as separate users/tenants; enabled RLS alone is not proof of correct isolation.
+
+### Live row counts at last inspection
+
+These are environment snapshots, not product metrics:
+
+| Table | Rows |
+|---|---:|
+| business_events | 4 |
+| workflow_definitions | 2 |
+| workflow_runs | 2 |
+| job_queue | 4 |
+| approvals | 1 |
+| leads | 0 |
+| customers | 1 |
+| invoices | 0 |
+
+At inspection, both workflow definitions were enabled, both workflow runs were succeeded, all four queue jobs were succeeded, and the one approval was approved. These records show that test execution has occurred; they do not prove the full customer-facing automation lifecycle.
+
+### Worker and scheduler
+
+- Edge Function `process-jobs` is deployed and ACTIVE, version 6.
+- It authenticates requests using an `x-worker-token` verified through `verify_worker_token`; it uses the Supabase service-role key server-side.
+- It claims up to 10 jobs with a 180-second lease using `claim_jobs`.
+- Implemented job types: `system.health_check`, `workflow.execute`, `workflow.resume`.
+- Queue completion and failure are persisted through `complete_job` and `fail_job`; retry delay is exponential and capped at one hour; non-retryable failures can be dead-lettered.
+- Workflow execution currently supports only `event.emit` and `approval.request` step types, with a maximum of 25 steps and workflow definition version 1.
+- Approval resume is represented in the worker.
+- Active cron job `meridian-process-jobs` runs every minute (`* * * * *`). This is scheduled polling / near-real-time processing, not instant event-driven execution.
+- Existing worker infrastructure is real, but the workflow engine is not yet a general action engine.
+
+### Audit triggers versus business events
+
+The live database has audit triggers across business tables, including customers, leads, invoices, tasks, workflow records and other domain tables. These write change history to `audit_logs`.
+
+**Important:** these audit triggers are not equivalent to domain event publication. The inspected customer and invoice UI handlers write business rows directly. No automatic `customer.created` / `invoice.created` business-event publication or event-to-workflow dispatch was verified. The first Stage 5 task is to close this gap safely.
+
+## 3. Stage-by-stage roadmap
+
+| Stage | Scope | Status |
+|---|---|---|
+| 1 | Product specification and system design | Documented foundation complete |
+| 2 | Engineering foundation | Application foundation exists; repeatable CI/deployment checks remain |
+| 3 | Identity, organisations and multi-tenancy | Foundation implemented; email lifecycle, role management and cross-tenant tests remain |
+| 4 | Unified business data model | Core schema and relationships implemented; imports and payment reconciliation remain |
+| 5 | Event and workflow foundation | In progress — see detailed checklist below |
+| 6 | Demand engine | Not started |
+| 7 | Revenue engine | Not started |
+| 8 | Delivery and operations engine | Not started |
+| 9 | Cash recovery and revenue leakage control | Not started |
+| 10 | Business intelligence and statistics | Not started |
+| 11 | AI intelligence | Not started |
+| 12 | Controlled/autonomous execution | Not started |
+| 13 | Platform administration | Not started |
+| 14 | Global readiness and launch | Not started |
+
+Do not move to Stage 6 until Stage 5 acceptance criteria pass.
+
+## 4. Stage 5 delivery checklist
+
+### 5.1 Event production and dispatch — CURRENT
+
+- [x] Event storage table and version/idempotency fields exist.
+- [x] Audit log triggers record row changes.
+- [ ] Define a canonical domain-event catalogue and payload schemas.
+- [ ] Publish domain events from successful business operations (start with lead/customer/invoice creation and meaningful status changes).
+- [ ] Ensure business write + event publication are atomic (prefer database transaction/trigger or transactional RPC; do not rely on two unrelated browser requests).
+- [ ] Add idempotent event-to-workflow matching and durable enqueueing.
+- [ ] Record event processing/dispatch outcome and make failures observable.
+- [ ] Prove duplicate writes/events do not create duplicate workflow runs or actions.
+
+**Acceptance:** one successful domain operation creates exactly one correctly scoped business event; matching enabled workflows enqueue once; duplicate delivery is safe; failures are visible and recoverable.
+
+### 5.2 Workflow definition management
+
+- [x] Workflow definition storage exists.
+- [ ] Inspect and document the live definition JSON contract.
+- [ ] Implement create/edit/duplicate/enable/disable/version operations with tenant permissions.
+- [ ] Validate triggers, conditions, actions and supported step types before activation.
+- [ ] Add workflow management UI only after backend contracts and permissions exist.
+
+**Acceptance:** a tenant member with the right role can manage a valid workflow; unauthorised users cannot; invalid definitions cannot be activated.
+
+### 5.3 Trigger and condition engine
+
+- [ ] Match event type + tenant + enabled workflow.
+- [ ] Evaluate explicit conditions against validated event payloads.
+- [ ] Handle workflow version snapshots so later edits do not silently change an in-flight run.
+- [ ] Apply idempotency at event, workflow-run and action levels.
+
+**Acceptance:** the correct workflows run for matching events only; non-matching workflows do not run; retries and duplicate events do not duplicate runs.
+
+### 5.4 Action registry and execution
+
+- [x] Worker can emit an event and request an approval.
+- [ ] Add safe, typed action handlers (initially create task, assign task/owner, update an allowed record, and internal notification).
+- [ ] Enforce organisation scope and actor/role permissions in server-side execution.
+- [ ] Validate action inputs and outputs.
+- [ ] Record per-step status, result, timestamps and errors.
+- [ ] Do not send external customer communications until consent, suppression, approval and provider handling are designed and tested.
+
+**Acceptance:** a supported action changes the intended tenant record once, records evidence, and safely handles invalid input and retries.
+
+### 5.5 Queue reliability and recovery
+
+- [x] Durable queue schema, claim/lease, completion and failure primitives exist.
+- [x] Retry scheduling and dead-letter path are implemented in the worker/database functions.
+- [x] One-minute scheduled worker is active.
+- [ ] Test lease expiry and reclaim.
+- [ ] Test retryable and non-retryable failures.
+- [ ] Test worker interruption, duplicate execution and idempotent recovery.
+- [ ] Test cancellation and terminal-state handling.
+- [ ] Add queue health and dead-letter visibility.
+
+**Acceptance:** no job is silently lost; expired work can be reclaimed; duplicate execution does not duplicate side effects; terminal failures are visible.
+
+### 5.6 Approval lifecycle
+
+- [x] Approval records and worker approval-request/resume primitives exist.
+- [ ] Verify decision permissions and role policy.
+- [ ] Verify rejection, expiry, cancellation and resume behaviour.
+- [ ] Build an approval inbox only after backend decisions are secured.
+- [ ] Audit every decision and resume transition.
+
+**Acceptance:** only authorised users can decide; each decision is immutable/auditable; a workflow resumes exactly once when approved and does not resume when rejected/expired.
+
+### 5.7 Monitoring and operational UI
+
+- [ ] Workflow list, run history and per-step details.
+- [ ] Queue health, retry and dead-letter views.
+- [ ] Approval inbox and decision history.
+- [ ] Live UI updates where useful; database polling/Realtime must not be confused with execution.
+- [ ] Useful error messages without exposing secrets or internal credentials.
+
+### 5.8 Stage 5 release validation
+
+- [ ] Automated tests for tenant isolation, event publication, dispatch, conditions, idempotency, actions, retries, leases, approvals and failure recovery.
+- [ ] Browser QA for loading, empty, error and success states.
+- [ ] Security advisor findings reviewed and remediated or explicitly accepted.
+- [ ] Clean-environment migration replay proven from repository files.
+- [ ] End-to-end lead-to-follow-up workflow passes with synthetic data.
+
+## 5. First end-to-end vertical slice
+
+Build and verify this single journey before adding more workflow features:
+
+1. A lead is created inside a workspace.
+2. The database atomically publishes `lead.created`.
+3. The dispatcher finds enabled workflows for that event and tenant.
+4. A durable `workflow.execute` job is enqueued idempotently.
+5. The worker executes a supported `task.create` action.
+6. The task is assigned according to explicit workflow configuration.
+7. An internal notification is recorded (do not claim email/SMS delivery unless actually integrated and verified).
+8. The workflow run and each step record final outcome and timestamps.
+9. The UI shows the lead, created task and workflow execution evidence.
+
+The lead table currently has zero rows and the inspected frontend does not yet expose lead creation, so the first slice includes a real lead-create operation rather than starting from a fake event.
+
+## 6. Immediate next actions
+
+1. **Do not edit the live database yet.** Inspect current column definitions, constraints, indexes, RLS policies, workflow JSON samples and the exact worker-related SQL functions.
+2. Reconcile migration history: the live database reports 17 applied migrations, but the repository currently contains only two SQL migration files under `supabase/migrations/`. Do not invent migration files or assume the live schema can be rebuilt from Git. Pull/reconstruct the authoritative migration baseline using the supported Supabase CLI workflow, review it, and commit it.
+3. Implement Stage 5.1 event publication + dispatch as a reviewed migration and server-side code change.
+4. Add tests and verify the full lead-created → event → workflow-run → queue → task-created path.
+5. Update this file and `docs/ROADMAP.md` with commit SHA, migration version, test evidence and remaining gaps.
+
+## 7. Repository/database drift to resolve
+
+- Live Supabase migration history contains 17 entries through `20261219182757_fix_organization_update_membership_policy`.
+- Git currently contains only:
+  - `20261219000000_fix_audit_log_organization_scope.sql`
+  - `20261219000001_atomic_workspace_creation.sql`
+- `docs/DATABASE.md` and `supabase/README.md` still describe only the earlier five migrations and are stale.
+- Do not treat the two checked-in migration files as a complete reproducible database baseline.
+- Keep credentials and worker secrets out of documentation.
+
+## 8. Handoff protocol for every future chat
+
+At the start of the next work session:
+
+1. Read this file first, then `README.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md` and `docs/TESTING.md`.
+2. Inspect the latest Git commit and working branch.
+3. Confirm the active Supabase project is still `csprkdsiqbgvcuuiezsb`; never silently switch to the duplicate project.
+4. Recheck the relevant live schema/function before changing it.
+5. Continue from **Stage 5.1 — Event production and dispatch** unless this log records a newer verified milestone.
+6. Make no live schema/code changes until the implementation plan and affected files are clear.
+7. After work, update this log with what changed, what was tested, what passed/failed, exact commit and migration references, and the next task.
+
+**Definition of done:** the system performs a real, tenant-safe business operation end to end, produces verifiable persisted evidence, handles failures safely, and has tests. A page that merely looks complete is not done.
