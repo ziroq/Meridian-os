@@ -46,7 +46,8 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Append-only client permissions for events and audit records
 - [x] Worker safely claims, retries, completes and recovers queued jobs using lease ownership
 - [x] Non-retryable and exhausted jobs are moved to a visible dead-letter state
-- [ ] Full workflow state-transition test suite and operational monitoring
+- [x] Event-only workflow execution emits idempotent business events and records run outcomes
+- [ ] Approval/resume transitions, full workflow state-transition tests and operational monitoring
 
 ## Stage 6 — Demand engine
 - [ ] Lead capture, source attribution, assignment and response tracking
