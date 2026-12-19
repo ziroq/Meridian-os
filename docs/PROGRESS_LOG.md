@@ -679,3 +679,26 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Added the workflow API contract test to the existing branch CI pipeline.
 - GitHub Actions run `50532174948` executed the new security-contract step successfully. The frontend typecheck/build step was still running at the time of this log update.
 - The source has since also been hardened to reject duplicate workflow step IDs; that latest addition is committed on the same recovery branch and needs a fresh CI run before it is considered validated.
+
+
+## 23. Stage 5.2 API validation hardening — 2026-12-19
+
+### Schema and authorization review
+
+- Inspected the live `organization_memberships` and `workflow_definitions` schemas. The API's queried columns exist; membership roles are constrained to `owner`, `admin`, `member`, and `viewer`; membership uniqueness is enforced per organization/user.
+- Confirmed the API's owner/admin write gate matches the live role constraint. Tenant membership is checked before workflow reads or writes, and workflow queries are scoped by organization ID.
+- The workflow API remains an un-deployed Edge Function. No production data, database schema, settings or functions were changed during this review.
+
+### CI improvements committed
+
+- Extended `supabase/tests/assert_workflow_definitions_api.mjs` to assert duplicate workflow step IDs are rejected. Corrected the assertion's regular expression after inspecting the committed source.
+- Extended `.github/workflows/ci.yml` to install Deno 2 and run `deno check supabase/functions/workflow-definitions/index.ts` before the frontend build.
+- The prior CI run `50532240881` passed the API source-contract test and frontend typecheck/build, but it predates the Deno check and final duplicate-ID assertion correction.
+- The new Deno check and updated contract assertion are **pending CI execution**. Do not treat them as passed until a run against the latest commit completes successfully.
+
+### Current Stage 5.2 disposition
+
+- Implemented on the recovery branch: tenant-scoped workflow listing, owner/admin creation and updates, workflow validation, version-based optimistic concurrency, and duplicate step-ID rejection.
+- Not yet verified: Deno type-check against the latest source, authenticated API behavior for owner/admin/member/viewer, cross-tenant denial, invalid payload handling, and concurrent update behavior.
+- Not deployed; workflow editing must remain unavailable in the product UI.
+- Next validation gate: obtain a successful CI run for the latest commits, then add authenticated endpoint tests before considering deployment.
