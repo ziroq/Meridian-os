@@ -798,3 +798,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - This is real local Auth/PostgREST integration, not a mocked-only test. It is not a live authenticated request against the hosted production Edge Function, and it does not prove hosted runtime configuration or production tenant behaviour.
 - No production schema, settings, users, workflows, or business data were changed. No frontend deployment, merge, or PR was performed. `VITE_ENABLE_WORKFLOW_UI` remains OFF.
 - **Next gate:** arrange a safe production authenticated acceptance path using dedicated test identities and a dedicated QA organisation, then verify owner/admin read-write and member/viewer/cross-tenant denial against the deployed endpoint. Keep workflow UI gated until that passes.
+
+### Stage 5.2 — guarded production acceptance runner prepared — 2026-12-19
+
+- Added `scripts/stage5-2-production-acceptance.ts`. It provisions five uniquely named temporary Auth users in the hosted Supabase project, assigns owner/admin/member/viewer memberships in a supplied dedicated QA organization, signs in through Supabase Auth, and calls the deployed `workflow-definitions` endpoint.
+- The runner checks owner/admin create, owner list/update, member read and write denial, viewer write denial, non-member tenant denial, stale-version conflict, and invalid-token rejection. It cleans up only the workflows it created, its temporary memberships, and its temporary Auth users; it never deletes the QA organization.
+- Added manual-only workflow `.github/workflows/stage5-2-production-acceptance.yml`. It requires the exact confirmation string, a QA organization UUID, and three repository Actions secrets: production Supabase URL, anon/publishable key, and service-role key. The service-role key is used only in the protected manual job and is not exposed to browser code.
+- Added Deno type-check for the runner to normal CI and documented one-time secret/QA-organization setup and execution in `docs/STAGE5_2_LIVE_ACCEPTANCE_SETUP.md`.
+- **Not yet executed:** no production QA organization ID or GitHub Actions secrets have been configured in this session. No production users, memberships, workflows, schema, or settings were changed. No frontend deployment, merge, or PR.
+- **Next gate:** configure the dedicated QA organization and the three repository secrets, then manually run the production acceptance workflow on this branch. Keep `VITE_ENABLE_WORKFLOW_UI` OFF until it passes.
