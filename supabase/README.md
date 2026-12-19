@@ -1,14 +1,26 @@
 # Supabase project operations
 
-The active Meridian Supabase project is `csprkdsiqbgvcuuiezsb` in the Meridian organisation (account connection named `xxr`). Do not use the duplicate Meridian project under the Ziroq organisation.
+The active Meridian Supabase project is `csprkdsiqbgvcuuiezsb` in the Meridian organisation (connection named `xxr`). Do not use the duplicate Meridian project under the Ziroq organisation.
 
-The remote project currently contains five applied migrations recorded in `supabase_migrations.schema_migrations`; see [Database Foundation](../docs/DATABASE.md) for their exact versions and names.
+## Current verified deployment
+
+- Project status was ACTIVE_HEALTHY on 2026-12-19.
+- `process-jobs` Edge Function is ACTIVE at version 6.
+- Scheduled job `meridian-process-jobs` is active every minute.
+- Worker job handlers: `system.health_check`, `workflow.execute`, `workflow.resume`.
+- Workflow step handlers currently supported: `event.emit`, `approval.request`.
+- Automatic business-event publication and event-to-workflow dispatch from ordinary business operations are not yet verified.
+
+## Migration history warning
+
+The live project reported 17 applied migrations on 2026-12-19. The repository currently contains only two SQL migration files under `supabase/migrations/`. The repository is not yet a complete reproducible schema baseline. See [Database Foundation](../docs/DATABASE.md) and [Engineering Progress Log](../docs/PROGRESS_LOG.md).
 
 Before the next schema change:
-1. Use the current Supabase CLI documentation and verify the installed CLI version.
-2. Pull the remote schema into a local project using the current CLI's explicit remote workflow.
-3. Review and commit the generated migration files.
-4. Make future schema changes through reviewed migration files and apply them to the intended environment.
-5. Run Supabase security and performance advisors after each schema change.
+1. Verify the installed Supabase CLI version and consult current CLI documentation.
+2. Pull/reconcile the remote schema and migration history into a local project using the supported remote workflow.
+3. Review the generated migration/baseline carefully; do not blindly replay it against the active database.
+4. Commit the complete reviewed baseline and any new incremental migration files.
+5. Apply future schema changes through reviewed migration files to the intended environment.
+6. Run Supabase security and performance advisors after each schema change.
 
-Do not put database passwords or service-role/secret keys in this repository.
+Do not put database passwords, service-role keys, worker tokens or provider secrets in this repository.
