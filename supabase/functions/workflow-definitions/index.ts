@@ -32,11 +32,14 @@ function validateDefinition(value: unknown): string | null {
       (typeof eventType !== "string" || !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(eventType))) {
     return "trigger.event_type is invalid";
   }
+  const stepIds = new Set<string>();
   for (const [index, raw] of value.steps.entries()) {
     if (!isRecord(raw)) return `step ${index + 1} must be an object`;
     if (typeof raw.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(raw.id)) {
       return `step ${index + 1} has an invalid id`;
     }
+    if (stepIds.has(raw.id)) return `step id "${raw.id}" is duplicated`;
+    stepIds.add(raw.id);
     if (raw.type === "event.emit") {
       if (typeof raw.event_type !== "string" ||
           !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(raw.event_type)) {
