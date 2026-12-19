@@ -512,3 +512,24 @@ The deployed `process-jobs` worker currently fetches the live workflow definitio
 The worker currently supports `event.emit` and `approval.request` actions only. Task creation is not yet implemented; it belongs to the later action-registry milestone and is not claimed by this Stage 5.1 harness.
 
 **Current disposition:** isolated migration test harness committed; execution pending. Production remains unchanged. Do not apply the migration until the harness passes and remaining Supabase-specific permission/trigger behavior is reviewed.
+
+
+### Stage 5.1 test result and recursion guard refinement — 2026-12-19
+
+The first isolated PostgreSQL 17 integration run completed successfully:
+
+- GitHub Actions run `50530345522` — conclusion: `success`.
+- Log output ended with `STAGE_5_1_TESTS_PASSED`.
+- The exact committed migration parsed and executed against the disposable PostgreSQL fixture, and the end-to-end lead → event → matching workflow run → queue job assertions passed.
+
+A further safety review identified a workflow recursion risk: a workflow could emit an event whose type matches its own trigger and cause another run. Refined the design:
+
+- The dispatcher now ignores events containing the reserved `_meridian_workflow_origin` payload marker.
+- The worker source now adds that marker to events emitted by workflow steps, including workflow-run and step identifiers.
+- Added a PostgreSQL assertion that a workflow-origin event does not create another run or queue job.
+
+The refined migration and assertion suite have been committed. GitHub Actions runs `50530474826` and `50530479064` were still in progress at the time of this update; the recursion-guard test is therefore **pending**, not yet passed.
+
+The worker source change is committed only. The deployed Edge Function remains version 6 with its previous source; no worker deployment was performed.
+
+**Deployment gate remains closed:** the first synthetic PostgreSQL run passed, but the revised recursion-guard run is pending and the fixture is not the full Supabase production schema. No migration has been applied to the live Meridian database. No production data, settings, or functions have been changed.
