@@ -72,7 +72,7 @@ begin
   if not (select p.prosecdef and r.rolname = 'postgres' and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""'] from pg_proc p join pg_roles r on r.oid = p.proowner where p.oid = 'public.publish_lead_created_event()'::regprocedure) then raise exception 'Lead publisher is not postgres-owned SECURITY DEFINER with empty search_path'; end if;
   if not (select p.prosecdef and r.rolname = 'postgres' and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""'] from pg_proc p join pg_roles r on r.oid = p.proowner where p.oid = 'public.dispatch_business_event_to_workflows()'::regprocedure) then raise exception 'Dispatcher is not postgres-owned SECURITY DEFINER with empty search_path'; end if;
 end;
-$$;
+$priv$;
 
 insert into public.business_events (organization_id, event_type, schema_version, entity_type, entity_id, actor_user_id, payload, idempotency_key)
 select organization_id, event_type, schema_version, entity_type, entity_id, actor_user_id, payload, idempotency_key
