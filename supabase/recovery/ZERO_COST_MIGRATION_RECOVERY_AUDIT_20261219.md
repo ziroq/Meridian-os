@@ -106,3 +106,25 @@ A further read-only catalog comparison was run against the active database:
 - Live execute privileges for `create_workspace(text, text)` are `authenticated` and `postgres`; no `anon` or `PUBLIC` execute grant was observed.
 
 This confirms the relevant function definitions and effective access posture for these two changes at the time of inspection. It does **not** prove the checked-in files are the exact historical migration files, and it does not resolve the filename/version mismatch in the migration ledger.
+
+
+## Supabase provider-level environment and deployed worker recovery
+
+A read-only inspection of provider-level configuration recorded in `supabase/recovery/ENVIRONMENT_MANIFEST_20261219.md`:
+
+- Installed extensions and exact versions/schemas.
+- One active once-per-minute cron job invoking `process-jobs`.
+- Vault secret presence checked without retrieving its value.
+- No Storage buckets and no published tables found.
+- One ACTIVE Edge Function, `process-jobs`, version 6, with gateway JWT verification disabled and a separate worker-token check in the handler.
+- Worker-only SECURITY DEFINER RPC grants confirmed for `verify_worker_token`, `claim_jobs`, `complete_job`, and `fail_job`: only `service_role` and `postgres` have EXECUTE.
+
+The deployed `process-jobs` source was recovered into `supabase/functions/process-jobs/index.ts`. The checked-in file was fetched back and compared with the deployed source during this pass: exact content match = **YES**. Deployed version: undefined; deployed SHA-256: `undefined`.
+
+### Security/performance findings reviewed (not blindly changed)
+
+Supabase's current security findings include leaked-password protection disabled, the authenticated `decide_approval` SECURITY DEFINER RPC, and `pg_net` in the public schema. The function has an explicit owner/admin membership check and an empty search_path; worker RPCs are service-role-only. The active cron job depends on `net.http_post`, so moving pg_net without isolated validation is unsafe. Auth configuration cannot be changed through the connected operations available in this session.
+
+The performance advisor reports 45 unused indexes. With tiny test-data volumes, these are not safe drop candidates without workload and foreign-key analysis. No index, function, policy, extension, cron job, Auth setting or secret was modified.
+
+See `supabase/recovery/ENVIRONMENT_MANIFEST_20261219.md` for exact details.
