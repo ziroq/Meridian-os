@@ -711,3 +711,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - This confirms the current API source type-checks under Deno and the repository CI build passes. The source-contract test is not a substitute for live HTTP behavior tests.
 - Still unverified: authenticated owner/admin/member/viewer behavior, cross-tenant denial, invalid-request responses, and concurrent version conflict behavior. The function remains undeployed; no production API tests or deployment were performed.
 - Next Stage 5.2 step: add isolated runtime tests for the Edge Function request handler and authorization/data-access outcomes without using production customer data.
+
+
+### Stage 5.2 isolated runtime test harness — 2026-12-19
+
+- Refactored the Edge Function to export an injectable request handler while preserving production startup through `Deno.serve` when the file is the entrypoint. This enables isolated request-level tests without deploying or contacting the production Supabase project.
+- Added `supabase/tests/workflow_definitions_runtime_test.ts` with mocked Auth and database clients. Coverage includes owner/admin workflow creation, member/viewer write denial, non-member tenant denial, duplicate step ID rejection before writes, stale-version conflict, and unauthenticated request rejection.
+- Added a CI step to run the Deno runtime test suite.
+- These tests have been committed but have **not yet passed CI**. Their success is pending the workflow run for the latest branch commit. The harness uses mock clients; it does not replace a later authenticated staging integration test.
+- No production deployment or production data mutation was performed.
