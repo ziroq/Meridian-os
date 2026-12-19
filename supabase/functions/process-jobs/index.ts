@@ -52,15 +52,16 @@ async function processWorkflowJob(
   supabase: any,
   job: QueueJob,
   workerId: string,
+  resume = false,
 ) {
   const runId = job.payload?.workflow_run_id;
   if (typeof runId !== "string") {
-    throw new JobFailure("workflow.execute requires workflow_run_id", false);
+    throw new JobFailure("Workflow job requires workflow_run_id", false);
   }
 
   const { data: run, error: runError } = await supabase
     .from("workflow_runs")
-    .select("id, organization_id, workflow_id, status, attempt_count, started_at")
+    .select("id, organization_id, workflow_id, status, attempt_count, started_at, output_snapshot")
     .eq("id", runId)
     .eq("organization_id", job.organization_id)
     .maybeSingle();
@@ -76,18 +77,23 @@ async function processWorkflowJob(
   }
   if (!run.workflow_id) throw new JobFailure("Workflow run has no workflow definition", false);
 
-  const startedAt = run.started_at ?? new Date().toISOString();
+  const snapshot = isRecord(run.output_snapshot) ? run.output_snapshot : {};
+  const resumeIndex = resume && Number.isInteger(snapshot.resume_from_step_index)
+    ? Math.max(0, Number(snapshot.resume_from_step_index))
+    : 0;
+
   const { error: startError } = await supabase
     .from("workflow_runs")
     .update({
       status: "running",
-      started_at: startedAt,
+      started_at: run.started_at ?? new Date().toISOString(),
       attempt_count: run.attempt_count + 1,
       last_error: null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", run.id)
-    .eq("organization_id", job.organization_id);
+    .eq("organization_id", job.organization_id)
+    .in("status", ["queued", "running"]);
 
   if (startError) throw new JobFailure(startError.message, true);
 
@@ -108,10 +114,13 @@ async function processWorkflowJob(
   const definition = isRecord(workflow.definition) ? workflow.definition : {};
   const steps = Array.isArray(definition.steps) ? definition.steps : [];
   if (steps.length > 25) throw new JobFailure("Workflow exceeds the 25-step execution limit", false);
+  if (resumeIndex > steps.length) throw new JobFailure("Workflow resume position is invalid", false);
 
-  const completedSteps: Array<{ id: string; type: string; status: string }> = [];
+  const completedSteps: Array<{ id: string; type: string; status: string }> =
+    Array.isArray(snapshot.completed_steps) ? snapshot.completed_steps as Array<{ id: string; type: string; status: string }> : [];
 
-  for (const rawStep of steps) {
+  for (let index = resumeIndex; index < steps.length; index += 1) {
+    const rawStep = steps[index];
     if (!isRecord(rawStep)) throw new JobFailure("Workflow contains an invalid step", false);
 
     const stepId = rawStep.id;
@@ -119,35 +128,115 @@ async function processWorkflowJob(
     if (typeof stepId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(stepId)) {
       throw new JobFailure("Workflow step has an invalid id", false);
     }
-    if (stepType !== "event.emit") {
-      throw new JobFailure(`Unsupported workflow step type: ${String(stepType)}`, false);
+
+    if (stepType === "event.emit") {
+      const eventType = rawStep.event_type;
+      if (typeof eventType !== "string" || !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(eventType)) {
+        throw new JobFailure(`Workflow step ${stepId} has an invalid event_type`, false);
+      }
+
+      const eventPayload = isRecord(rawStep.payload) ? rawStep.payload : {};
+      const { error: eventError } = await supabase
+        .from("business_events")
+        .upsert(
+          {
+            organization_id: job.organization_id,
+            event_type: eventType,
+            schema_version: 1,
+            actor_user_id: null,
+            payload: eventPayload,
+            idempotency_key: `workflow:${run.id}:${stepId}`,
+          },
+          {
+            onConflict: "organization_id,idempotency_key",
+            ignoreDuplicates: true,
+          },
+        );
+
+      if (eventError) throw new JobFailure(eventError.message, true);
+      completedSteps.push({ id: stepId, type: "event.emit", status: "succeeded" });
+      continue;
     }
 
-    const eventType = rawStep.event_type;
-    if (typeof eventType !== "string" || !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(eventType)) {
-      throw new JobFailure(`Workflow step ${stepId} has an invalid event_type`, false);
+    if (stepType === "approval.request") {
+      const expiresSeconds = typeof rawStep.expires_in_seconds === "number"
+        ? Math.min(2592000, Math.max(60, Math.floor(rawStep.expires_in_seconds)))
+        : 86400;
+      const actionPayload = isRecord(rawStep.payload) ? rawStep.payload : {};
+      const actionType = typeof rawStep.action_type === "string" && rawStep.action_type.length > 0
+        ? rawStep.action_type.slice(0, 120)
+        : "workflow.approval";
+
+      const { error: approvalInsertError } = await supabase
+        .from("approvals")
+        .upsert(
+          {
+            organization_id: job.organization_id,
+            workflow_run_id: run.id,
+            requested_by: null,
+            action_type: actionType,
+            action_payload: actionPayload,
+            status: "pending",
+            reason: typeof rawStep.reason === "string" ? rawStep.reason.slice(0, 2000) : null,
+            expires_at: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
+            idempotency_key: `workflow:${run.id}:${stepId}`,
+            step_index: index,
+          },
+          {
+            onConflict: "organization_id,idempotency_key",
+            ignoreDuplicates: true,
+          },
+        );
+
+      if (approvalInsertError) throw new JobFailure(approvalInsertError.message, true);
+
+      const { data: approval, error: approvalReadError } = await supabase
+        .from("approvals")
+        .select("id,status,expires_at")
+        .eq("organization_id", job.organization_id)
+        .eq("idempotency_key", `workflow:${run.id}:${stepId}`)
+        .single();
+
+      if (approvalReadError || !approval) {
+        throw new JobFailure(approvalReadError?.message ?? "Approval record could not be loaded", true);
+      }
+
+      if (approval.status === "pending") {
+        const waitingSnapshot = {
+          ...snapshot,
+          completed_steps: completedSteps,
+          pending_approval_id: approval.id,
+          waiting_step_index: index,
+        };
+        const { error: waitError } = await supabase
+          .from("workflow_runs")
+          .update({
+            status: "waiting_approval",
+            output_snapshot: waitingSnapshot,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", run.id)
+          .eq("organization_id", job.organization_id)
+          .eq("status", "running");
+
+        if (waitError) throw new JobFailure(waitError.message, true);
+        return {
+          workflow_run_id: run.id,
+          status: "waiting_approval",
+          approval_id: approval.id,
+          waiting_step_index: index,
+        };
+      }
+
+      if (approval.status !== "approved") {
+        throw new JobFailure(`Approval is ${approval.status}; workflow cannot continue`, false);
+      }
+
+      completedSteps.push({ id: stepId, type: "approval.request", status: "approved" });
+      continue;
     }
 
-    const eventPayload = isRecord(rawStep.payload) ? rawStep.payload : {};
-    const { error: eventError } = await supabase
-      .from("business_events")
-      .upsert(
-        {
-          organization_id: job.organization_id,
-          event_type: eventType,
-          schema_version: 1,
-          actor_user_id: null,
-          payload: eventPayload,
-          idempotency_key: `workflow:${run.id}:${stepId}`,
-        },
-        {
-          onConflict: "organization_id,idempotency_key",
-          ignoreDuplicates: true,
-        },
-      );
-
-    if (eventError) throw new JobFailure(eventError.message, true);
-    completedSteps.push({ id: stepId, type: "event.emit", status: "succeeded" });
+    throw new JobFailure(`Unsupported workflow step type: ${String(stepType)}`, false);
   }
 
   const finishedAt = new Date().toISOString();
@@ -156,6 +245,8 @@ async function processWorkflowJob(
     worker_id: workerId,
     completed_steps: completedSteps,
     completed_at: finishedAt,
+    pending_approval_id: null,
+    resume_from_step_index: null,
   };
 
   const { error: finishError } = await supabase
@@ -237,7 +328,10 @@ Deno.serve(async (request: Request) => {
           };
           break;
         case "workflow.execute":
-          result = await processWorkflowJob(supabase, job, workerId);
+          result = await processWorkflowJob(supabase, job, workerId, false);
+          break;
+        case "workflow.resume":
+          result = await processWorkflowJob(supabase, job, workerId, true);
           break;
         default:
           throw new JobFailure(`No registered handler for job type: ${job.job_type}`, false);
@@ -259,7 +353,7 @@ Deno.serve(async (request: Request) => {
       const message = error instanceof Error ? error.message : "Unknown worker error";
       const retryable = error instanceof JobFailure ? error.retryable : true;
 
-      if (job.job_type === "workflow.execute" && !retryable) {
+      if (["workflow.execute", "workflow.resume"].includes(job.job_type) && !retryable) {
         await markWorkflowFailed(supabase, job, message);
       }
 
