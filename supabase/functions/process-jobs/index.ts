@@ -28,7 +28,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function markWorkflowFailed(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   job: QueueJob,
   message: string,
 ) {
@@ -49,7 +49,7 @@ async function markWorkflowFailed(
 }
 
 async function processWorkflowJob(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   job: QueueJob,
   workerId: string,
 ) {
