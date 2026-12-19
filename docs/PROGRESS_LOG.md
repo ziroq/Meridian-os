@@ -434,3 +434,20 @@ Read the exact live RLS policies and table grants for leads, business_events, wo
 **New release blocker:** Stage 5.1 must include privilege hardening so browser clients cannot forge trusted domain events, create workflow runs, or enqueue jobs directly. The implementation must provide a narrow authenticated lead-creation path and trusted event/dispatch path, with tenant checks and fixed search_path wherever elevated privileges are needed. Updated `docs/STAGE_5_1_EVENT_DISPATCH_SPEC.md` with these findings and gates.
 
 No database changes were made. This was a read-only security inspection.
+
+
+## 16. Stage 5.1 migration draft — 2026-12-19
+
+Created `supabase/migrations/20261219190000_stage5_trusted_lead_event_dispatch.sql` on the recovery branch. This is a draft only and is explicitly marked not to apply to production before isolated replay and review.
+
+The draft implements:
+- A partial unique index enforcing one workflow run per organisation/workflow/trigger event.
+- A SECURITY DEFINER lead-insert trigger function with empty search_path and an allowlisted `lead.created` payload.
+- A SECURITY DEFINER event dispatcher with empty search_path, tenant matching derived from the event row, and enabled `trigger_type='event'` workflow matching via `definition.trigger.event_type`.
+- Durable `workflow.execute` job insertion with deterministic organisation-scoped idempotency keys.
+- Revocation of authenticated direct table privileges on business_events, workflow_definitions, workflow_runs and job_queue, while retaining SELECT under existing RLS policies.
+- Trigger-only function execution privileges revoked from PUBLIC/anon/authenticated.
+
+Important: this migration has **not** been executed against Supabase. It has not been parser-validated or replay-tested. Before deployment, validate existing duplicate run data, confirm function ownership/privilege semantics, test authenticated lead insertion and rollback behavior, verify service_role worker operation after privilege changes, and ensure the app has a supported secure workflow-definition write path before enabling event-triggered workflows. The current UI still does not create leads, so frontend integration remains a separate required step.
+
+No production database objects or data were changed. Stage 5.1 remains in progress.
