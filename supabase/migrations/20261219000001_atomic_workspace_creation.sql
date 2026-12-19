@@ -1,7 +1,7 @@
 create or replace function public.create_workspace(p_name text, p_slug text)
 returns public.organizations
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
