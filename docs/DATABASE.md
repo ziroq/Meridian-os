@@ -1,6 +1,6 @@
 # Meridian Database Foundation
 
-Supabase project: Meridian / `csprkdsiqbgvcuuiezsb` (eu-west-1). Never substitute the similarly named project in the other connected Supabase account.
+Supabase project: Meridian / `csprkdsiqbgvcuuiezsb` (eu-west-1). The project was verified ACTIVE_HEALTHY on 2026-12-19. Never substitute the similarly named project in the other connected Supabase account.
 
 ## Tenant and access tables
 - `organizations`: tenant profile, locale, timezone and default currency.
@@ -16,22 +16,27 @@ Supabase project: Meridian / `csprkdsiqbgvcuuiezsb` (eu-west-1). Never substitut
 ## Relationship rules
 Every tenant-owned row has organization_id. Foreign keys between tenant-owned entities include both organization_id and the referenced entity ID. Optional relationships use column-scoped SET NULL so deleting an optional parent never nulls organization_id. Monetary values use numeric(18,2) and a three-letter ISO-style currency code; do not sum across currencies without conversion evidence.
 
-## RLS
-RLS is enabled on every public table. Tenant tables use public.is_org_member(organization_id). Organization creation is restricted to the authenticated creator; the creator can read their just-created organisation to establish the initial owner membership. Membership rows are initially readable by their own user. The initial policy does not permit self-assignment of admin/owner to other users or arbitrary invitations.
+## RLS and audit
+RLS is enabled on the inspected public tables. Tenant tables use organisation-membership checks. This is a schema observation, not a substitute for two-user/two-tenant penetration-style acceptance tests.
 
-Business events and audit logs are append-only from authenticated clients. Audit logs are inserted by a private database trigger function; authenticated clients have read access but no direct insert/update/delete grants. The private schema is not exposed to the Data API.
+Business events and audit logs are append-only from authenticated clients. Audit triggers write row-change history into `audit_logs`. **Audit rows are not domain events:** the inspected customer/invoice UI writes business records directly and has not yet been verified to publish corresponding business events.
 
-## Data integrity
-Constraints validate statuses, currencies, non-negative amounts, due dates and quantity. Unique keys prevent duplicate invoice/quote numbers within a tenant and duplicate idempotency keys. Updated-at triggers maintain timestamps. Indexes support common organisation-scoped lists and workflow queue scans.
+Dashboard aggregation functions `workspace_record_counts` and `workspace_cash_summary` execute as the caller and are intended to be tenant-scoped by RLS.
 
-Dashboard aggregation functions `workspace_record_counts` and `workspace_cash_summary` execute as the caller and are tenant-scoped by RLS. They avoid calculating cash totals from a truncated client-side invoice list.
+## Stage 5 execution infrastructure
+The live project contains `business_events`, `workflow_definitions`, `workflow_runs`, `job_queue` and `approvals`.
 
-## Operational notes
-Five remote migrations were applied on 2026-12-18:
-- `20261218062058_meridian_platform_foundation_stages_1_to_5`
-- `20261218062117_fix_tenant_creation_optional_fks_and_audit`
-- `20261218062139_complete_shared_customer_delivery_workflow_model`
-- `20261218062355_add_rls_scoped_dashboard_summaries`
-- `20261218062434_index_foreign_key_access_paths`
+The deployed `process-jobs` Edge Function is ACTIVE at version 6. It claims jobs using `claim_jobs`, completes/fails them through `complete_job` / `fail_job`, and supports `system.health_check`, `workflow.execute` and `workflow.resume`. Workflow step types currently implemented are `event.emit` and `approval.request`. A cron job named `meridian-process-jobs` is active every minute. This is scheduled polling, not instantaneous event-driven processing.
 
-The hosted migration history is authoritative for the currently applied schema. Before further schema changes, pull the remote schema into a local Supabase project using the current Supabase CLI workflow, review the resulting migration files, and commit them. Do not invent migration versions or assume a dashboard-created schema is represented in Git.
+Automatic domain-event publication and event-to-workflow dispatch remain unfinished. See [PROGRESS_LOG.md](PROGRESS_LOG.md).
+
+## Migration history and reproducibility warning
+The live database reported 17 applied migrations on 2026-12-19, ending with `20261219182757_fix_organization_update_membership_policy`.
+
+The Git repository currently contains only two SQL migration files:
+- `20261219000000_fix_audit_log_organization_scope.sql`
+- `20261219000001_atomic_workspace_creation.sql`
+
+Therefore the checked-in SQL directory is **not a complete reproducible baseline** for the live database. Do not assume a clean environment can be rebuilt from the two committed files. Before the next schema change, use the current Supabase CLI workflow to pull/reconcile the authoritative remote schema and migration history, review the output and commit a complete, safe baseline. Do not invent migration versions or blindly replay migrations against the active project.
+
+Never put database passwords, service-role keys or worker tokens in this repository.
