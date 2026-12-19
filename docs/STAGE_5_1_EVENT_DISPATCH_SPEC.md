@@ -21,7 +21,7 @@ The business write, event publication, workflow-run creation and queue insertion
 - `workflow_runs` currently has no unique constraint for one run per workflow/event. Add a unique index on `(organization_id, workflow_id, trigger_event_id)` for non-null trigger events.
 - `job_queue` has a unique `(organization_id, idempotency_key)` constraint. Existing active-workflow-job protection is a partial unique index on `organization_id` and `payload->>'workflow_run_id'` for active `workflow.execute` jobs.
 - The deployed worker expects `workflow.execute` payloads shaped as `{ "workflow_run_id": "<uuid>" }`.
-- The current worker reads the workflow definition at execution time; immutable definition snapshot execution is a follow-up requirement and must be addressed before workflow editing/versioning is released.
+- The worker must execute only the immutable `workflow_definition` and `workflow_version` captured in `workflow_runs.input_snapshot`; it must not re-read the mutable workflow definition during execution. Workflow editing/versioning remains disabled until the snapshot-based worker and its resume/approval behavior pass validation.
 
 ## Canonical first event
 
@@ -51,7 +51,7 @@ The two existing enabled smoke workflows use `trigger_type = 'manual'` and must 
 
 1. Add an AFTER INSERT trigger on `public.leads`. It inserts one `lead.created` row into `public.business_events`. The event insert uses the deterministic event idempotency key and an allowlisted payload.
 2. Add an AFTER INSERT trigger on `public.business_events` that calls a narrowly scoped dispatcher. The dispatcher considers only `trigger_type = 'event'`, matching `definition.trigger.event_type`, enabled workflows, and the same organization.
-3. For each match, insert a queued `workflow_runs` row linked to the triggering event. Store the event and workflow version in `input_snapshot`.
+3. For each match, insert a queued `workflow_runs` row linked to the triggering event. Store the event, workflow version, and complete `workflow_definition` JSON in `input_snapshot`. This is the immutable execution contract for that run.
 4. Insert a `workflow.execute` job with payload `{workflow_run_id}` and idempotency key `workflow-event:<workflow UUID>:<event UUID>`.
 5. Enforce run uniqueness with the new partial unique index. Use `ON CONFLICT DO NOTHING` only against the intended uniqueness constraint, then resolve the existing run before ensuring its queue job exists.
 6. The live RLS inspection shows authenticated members currently have INSERT/UPDATE/DELETE table grants on workflow definitions and workflow runs, and INSERT/UPDATE/DELETE grants on job_queue (with policies limiting some operations). Authenticated members can insert workflow runs and queued jobs for their own organisation under the current INSERT policies. This is too permissive for a durable execution system: do not expose these tables as a general client write API.
