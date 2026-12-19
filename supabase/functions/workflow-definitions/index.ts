@@ -59,7 +59,16 @@ function validateDefinition(value: unknown): string | null {
   return null;
 }
 
-Deno.serve(async (req: Request) => {
+type HandlerDependencies = {
+  createClient: typeof createClient;
+  env: { get(name: string): string | undefined };
+};
+
+export function createWorkflowDefinitionsHandler(
+  dependencies: HandlerDependencies = { createClient, env: Deno.env },
+) {
+  const { createClient: makeClient, env } = dependencies;
+  return async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (!["GET", "POST", "PATCH"].includes(req.method)) {
     return json({ error: "method_not_allowed" }, 405);
@@ -69,22 +78,22 @@ Deno.serve(async (req: Request) => {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return json({ error: "unauthorized" }, 401);
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseUrl = env.get("SUPABASE_URL");
+  const anonKey = env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error("workflow-definitions missing required Supabase environment");
     return json({ error: "server_configuration_error" }, 500);
   }
 
-  const authClient = createClient(supabaseUrl, anonKey, {
+  const authClient = makeClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: authData, error: authError } = await authClient.auth.getUser(match[1]);
   if (authError || !authData.user) return json({ error: "unauthorized" }, 401);
   const userId = authData.user.id;
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = makeClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
@@ -222,4 +231,9 @@ Deno.serve(async (req: Request) => {
     console.error("workflow-definitions request failed", error);
     return json({ error: "internal_error" }, 500);
   }
-});
+  };
+}
+
+if (import.meta.main) {
+  Deno.serve(createWorkflowDefinitionsHandler());
+}
