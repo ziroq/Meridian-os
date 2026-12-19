@@ -29,3 +29,8 @@ Do not put database passwords, service-role keys, worker tokens or provider secr
 ## Forensic recovery artifact
 
 A read-only catalog snapshot is available at `supabase/recovery/live_schema_snapshot_20261219.sql` on branch `recovery/schema-baseline-reconstruction`. It is not a deployable migration or a verified clean-install baseline. Do not replay it. It is a recovery aid only; see the progress log for missing coverage and validation requirements.
+
+
+## Schema recovery status
+
+The forensic catalog reconstruction is stored at `recovery/live_schema_snapshot_20261219.sql` on the recovery branch. It is not a deployable migration. It includes the extracted public table definitions, constraints, functions, triggers, indexes, RLS policies and public table grants, but does not yet cover all managed Supabase configuration or pass clean replay validation. Do not apply it to production. See `docs/PROGRESS_LOG.md` for the exact remaining gaps and the temporary validation-branch cost gate.
