@@ -101,3 +101,33 @@ Expected final output includes `COMPLETE` and all checks marked `PASS`. If any c
 ## What happens after the test
 
 The engineer reviews the output, fixes any API defect, and records the evidence. Only after all checks pass can Stage 5.2 be accepted. The workflow UI remains feature-gated and no frontend deployment is implied by this test.
+
+## Automated production acceptance (preferred)
+
+A guarded GitHub Actions workflow and a production runner are now available:
+- Workflow: `.github/workflows/stage5-2-production-acceptance.yml`
+- Runner: `scripts/stage5-2-production-acceptance.ts`
+
+The runner creates five uniquely named temporary Auth users (owner, admin, member, viewer, outsider), assigns four temporary memberships in the supplied QA organization, signs in through Supabase Auth, and calls the deployed production Edge Function. It verifies owner/admin creation, owner listing/update, member read but no writes, viewer write denial, outsider tenant denial, stale-version conflict, and invalid-token rejection. It deletes only the workflows it created, the temporary memberships, and the temporary Auth users in its cleanup block. It never deletes the QA organization.
+
+### One-time setup
+
+1. Create a dedicated workspace in Meridian named `Meridian QA Sandbox`. Do not use a customer workspace.
+2. Retrieve that workspace's organization UUID using the read-only SQL query in Part B above. Keep the UUID available for the workflow input.
+3. In GitHub, open the Meridian repository → **Settings → Secrets and variables → Actions → New repository secret**. Add:
+   - `MERIDIAN_SUPABASE_URL` — the production Supabase project URL.
+   - `MERIDIAN_SUPABASE_ANON_KEY` — the project's publishable/anon key.
+   - `MERIDIAN_SUPABASE_SERVICE_ROLE_KEY` — the production service-role key. Store it only as a GitHub secret; never put it in a file, commit, chat message, or workflow input.
+4. Keep the service-role key restricted to this private repository workflow. Do not expose it to frontend builds or pull-request workflows.
+
+### Run it
+
+1. Open **Actions → Stage 5.2 Production Acceptance → Run workflow**.
+2. Select branch `recovery/schema-baseline-reconstruction`.
+3. Enter the dedicated QA organization UUID.
+4. Enter exactly `RUN_STAGE_5_2_PRODUCTION_ACCEPTANCE` in the confirmation field.
+5. Start the workflow and inspect its step output. A successful run ends with `RESULT: ALL PRODUCTION ACCEPTANCE CHECKS PASSED`.
+
+The job is manual-only and does not run on pushes or pull requests. It refuses to execute without the exact confirmation string and all four required secrets/inputs. The script generates random temporary passwords and emails internally; they are not printed in logs. It does not enable workflows. If cleanup reports a warning, inspect the named QA records/users before rerunning.
+
+**Important:** Do not enable `VITE_ENABLE_WORKFLOW_UI` based on a successful local integration run. Only a successful production acceptance run closes this validation gate.
