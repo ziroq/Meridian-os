@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { Check, ChevronDown, LoaderCircle, Plus, RefreshCw, Workflow } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -73,7 +74,7 @@ export default function WorkflowManager({ organizationId, role }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function createWorkflow(event: React.FormEvent<HTMLFormElement>) {
+  async function createWorkflow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
