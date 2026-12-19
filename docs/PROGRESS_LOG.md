@@ -720,3 +720,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Added a CI step to run the Deno runtime test suite.
 - These tests have been committed but have **not yet passed CI**. Their success is pending the workflow run for the latest branch commit. The harness uses mock clients; it does not replace a later authenticated staging integration test.
 - No production deployment or production data mutation was performed.
+
+### Stage 5.2 runtime suite — first CI pass and expanded coverage — 2026-12-19
+
+- Corrected the CI runtime-test invocation to use Deno's runtime execution without re-resolving the repository's Node type references; the separate API type-check remains enabled.
+- GitHub Actions run `50533452955` passed the security contract, Deno API type-check, runtime test suite, and frontend TypeScript/Vite build.
+- Expanded the isolated runtime suite with successful PATCH/version-increment coverage, missing and malformed event-trigger validation, and an assertion that workflow listing is scoped to the requested organization.
+- The expanded tests are committed as `b5bea8aea33c420597838faf918d66b9c0a8217f`; their CI result is pending.
+- Tests use mocked Auth/database clients. They provide deterministic request-handler coverage, not a live Supabase authenticated integration test.
+- The workflow-definitions Edge Function remains undeployed. No production schema, settings, functions, or business data were changed.
