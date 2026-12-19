@@ -279,3 +279,24 @@ The exact JSON trigger contract and dispatcher implementation must be documented
 ### Current blocker before schema implementation
 
 The repository migration directory is incomplete relative to the live 17-entry migration history. Follow the Supabase CLI's current documented remote-pull workflow and reconcile the baseline before committing the next schema migration. Do not apply speculative DDL directly to the live project.
+
+
+## 10. Migration baseline recovery — next operational prerequisite
+
+The current Supabase CLI v3 documentation confirms that:
+- Database commands target the local stack by default; use an explicit `--remote=<project-ref>` for the hosted project.
+- `supabase pull --dry-run` previews the pull without writing files or changing remote migration history.
+- A real remote pull can write a schema migration and record the resulting schema state in the remote migration history; review its target and planned operations before confirming.
+
+Reference: [Supabase CLI pull reference](https://supabase.com/docs/reference/cli/supabase-pull) and [CLI v3 migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3).
+
+A read-only CLI dry-run could not be executed from this chat environment. The Netlify Agent Runner was unavailable because the workspace has no remaining Agent Runner credits. No migration pull, database mutation or code deployment was attempted.
+
+When a local terminal with the repository checkout is available, first run:
+```bash
+supabase --version
+supabase link --project-ref csprkdsiqbgvcuuiezsb
+supabase pull --dry-run --remote=csprkdsiqbgvcuuiezsb --with-migration-history
+```
+
+Inspect the reported target and planned file operations. Do not run the non-dry-run pull until the user has reviewed and approved the exact effects, especially the remote migration-history update. After the baseline is safely reconciled, continue with the Stage 5.1 event publication/dispatch migration.
