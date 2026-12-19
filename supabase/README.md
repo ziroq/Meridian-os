@@ -1,14 +1,20 @@
 # Supabase project operations
 
-The active Meridian Supabase project is `csprkdsiqbgvcuuiezsb` in the Meridian organisation (account connection named `xxr`). Do not use the duplicate Meridian project under the Ziroq organisation.
+The active Meridian Supabase project is csprkdsiqbgvcuuiezsb in the Meridian organisation (account connection named xxr). Do not use the duplicate Meridian project under the Ziroq organisation.
 
-The remote project currently contains five applied migrations recorded in `supabase_migrations.schema_migrations`; see [Database Foundation](../docs/DATABASE.md) for their exact versions and names.
+The remote database now records eleven applied migrations: eight pre-existing foundation migrations and three Stage 5 worker migrations created on 2026-12-19. The original eight foundation migration SQL files were not present in the repository when this work resumed. Do not claim a clean database can be recreated from this repository until that baseline is restored and reconciled.
+
+Tracked Stage 5 migrations:
+- 20261219180000_stage5_durable_job_worker_primitives.sql
+- 20261219181000_schedule_stage5_job_worker.sql
+- 20261219182000_fix_stage5_worker_queue_functions.sql
+
+The process-jobs Edge Function is tracked at functions/process-jobs/index.ts and deployed to the active project. It uses the project's server-side service-role environment variable and a separate worker token stored in Supabase Vault. Never place either secret in GitHub or browser code.
 
 Before the next schema change:
-1. Use the current Supabase CLI documentation and verify the installed CLI version.
-2. Pull the remote schema into a local project using the current CLI's explicit remote workflow.
-3. Review and commit the generated migration files.
-4. Make future schema changes through reviewed migration files and apply them to the intended environment.
-5. Run Supabase security and performance advisors after each schema change.
+1. Restore/reconstruct the original eight migration source files from the remote schema and recorded migration history; do not fabricate their SQL from table names.
+2. Verify migration history with the current Supabase CLI workflow before creating a clean-environment replay.
+3. Review and commit every future schema change as a versioned SQL migration.
+4. Run Supabase security and performance advisors after each schema change.
 
 Do not put database passwords or service-role/secret keys in this repository.
