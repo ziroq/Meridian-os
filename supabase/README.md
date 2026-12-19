@@ -43,3 +43,5 @@ A read-only recovery pass has inventoried the 17 live migration records, checked
 The snapshot passes limited text-structure checks but is not a PostgreSQL-validated or replay-tested baseline. It remains a forensic aid only and must not be applied to production. No paid Supabase branch was created and no production changes were made.
 
 Full findings and the safe next sequence: [Zero-Cost Migration Recovery Audit](recovery/ZERO_COST_MIGRATION_RECOVERY_AUDIT_20261219.md).
+
+A follow-up read-only comparison confirms the two available migration function bodies and their effective execute grants match the active database at inspection time. Their filename-version mismatch remains unresolved; this is not proof of exact historical migration identity. See the recovery audit for details.
