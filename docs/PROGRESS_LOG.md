@@ -542,3 +542,35 @@ The second recursion-guard CI run (50530479064) reached and successfully execute
 Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8caa48a8557aa29692f1cfaae8359c`. A fresh PostgreSQL 17 CI run (50530716351) has started; the corrected assertion result is pending.
 
 **Disposition:** migration replay succeeds on the synthetic fixture; full assertion suite is awaiting rerun. Production remains unchanged. Do not apply the migration or deploy the worker until the rerun passes and Supabase-specific behavior is reviewed.
+
+
+## 19. Stage 5.1 recursion guard validated; Demand lead capture implemented — 2026-12-19
+
+### PostgreSQL integration result
+
+- Corrected GitHub Actions run `50530716351` completed with conclusion **success**.
+- Job log explicitly returned `STAGE_5_1_TESTS_PASSED` after creating the fixture, applying the migration and executing all assertions.
+- Assertions cover lead insert → trusted `lead.created` event → same-tenant matching workflow run → durable queue job; tenant exclusion; duplicate event/run/job idempotency; authenticated write revocations; retained read privileges; service_role queue insert; trigger SECURITY DEFINER ownership and empty search_path; and suppression of workflow-origin recursive dispatch.
+- This validates PostgreSQL syntax and behavior against the synthetic PostgreSQL 17 fixture only. It does not certify the full Supabase managed environment or the live migration.
+
+### Demand module implementation
+
+- Added a Demand page with lead list, total/new/source summary metrics, and lead capture form.
+- Lead capture records full name, email, phone, source, notes, owner and creator against the active organization.
+- Lead list reads the same organization-scoped records and displays source, status and creation date.
+- Rechecked live lead table columns and confirmed the existing authenticated INSERT and SELECT policies are organization-member scoped.
+- No test lead was inserted into production. No production database objects changed.
+
+### Build validation
+
+- Updated frontend CI to run on `recovery/schema-baseline-reconstruction` as well as `main`.
+- Frontend CI result is pending after the UI commit and workflow trigger update.
+
+### Deployment status
+
+- Demand UI is committed on the recovery branch only; not deployed.
+- Stage 5.1 migration is still not applied to Supabase production.
+- Worker recursion-marker change is committed only; deployed worker remains unchanged.
+- The live lead insert can publish `lead.created` only after the migration is applied. Until then, this UI records leads but does not initiate workflow dispatch.
+
+**Next gate:** complete frontend typecheck/build, then perform Supabase-specific migration review and decide on a safe production deployment window. No paid validation branch has been created.
