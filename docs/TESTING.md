@@ -2,18 +2,18 @@
 
 ## Current verification status — 2026-12-19
 - Active Supabase project: csprkdsiqbgvcuuiezsb; use this project only for Meridian.
-- Frontend typecheck and production build: passing on recent PR commits; final head-commit check is still running.
+- Frontend typecheck and production build: latest head-commit check is still running; recent prior PR commits passed.
 - Netlify previews for the latest branch commits: ready or building; latest head deployment is being verified.
 - Authentication: user completed email sign-up and confirmation; confirmation email was delivered (reported in spam). Database confirms the latest account has one owner membership and a newly created workspace.
 - Workspace creation: verified against the database; organisation and owner-membership audit records were written.
 - Password recovery: manual end-to-end verification still pending.
-- Stage 5 queue worker: deployed as process-jobs Edge Function, version 3.
+- Stage 5 queue worker: deployed as process-jobs Edge Function, version 4.
 - Queue worker direct smoke test: passed; a synthetic system.health_check job was claimed once and completed with status succeeded.
 - Scheduled worker: meridian-process-jobs is active every minute; scheduled invocations return HTTP 200.
 - Event-only workflow smoke test: passed; the worker processed a queued version 1 workflow, emitted two idempotent business events, and marked both workflow run and queue job succeeded.
 - Queue tests: supabase/tests/stage5_job_queue.sql executed successfully inside a transaction and rolled back. It covers queue idempotency, one workflow-execution job per run, independent worker claims, lease recovery, stale-worker rejection, retry scheduling, completion and dead-lettering.
 - Supported workflow step: event.emit only. Approval requests/resume, external actions, full workflow transition tests and operational monitoring remain unfinished.
-- Deno Edge Function CI is enabled; the latest source revision is awaiting its final CI result.
+- Deno Edge Function CI: passed for the current worker source. Frontend CI is still completing for the latest PR head.
 - The remote database has eight pre-existing migrations plus seven Stage 5 migrations. The original eight migration source files are not yet present in this repository; restore/reconstruct the baseline migration history before relying on clean-environment replay.
 
 ## Required automated tests
