@@ -54,14 +54,17 @@ The two existing enabled smoke workflows use `trigger_type = 'manual'` and must 
 3. For each match, insert a queued `workflow_runs` row linked to the triggering event. Store the event and workflow version in `input_snapshot`.
 4. Insert a `workflow.execute` job with payload `{workflow_run_id}` and idempotency key `workflow-event:<workflow UUID>:<event UUID>`.
 5. Enforce run uniqueness with the new partial unique index. Use `ON CONFLICT DO NOTHING` only against the intended uniqueness constraint, then resolve the existing run before ensuring its queue job exists.
-6. The dispatcher must be a tightly scoped database function with a fixed/empty search_path and fully qualified object references. It must not trust caller-supplied organization IDs; it derives scope exclusively from the inserted event row.
-7. Keep all database objects in the same transaction. Do not call Edge Functions or external services from the trigger.
-8. Keep the worker as the execution layer. Its one-minute scheduler remains near-real-time polling, not instantaneous execution.
+6. The live RLS inspection shows authenticated members currently have INSERT/UPDATE/DELETE table grants on workflow definitions and workflow runs, and INSERT/UPDATE/DELETE grants on job_queue (with policies limiting some operations). Authenticated members can insert workflow runs and queued jobs for their own organisation under the current INSERT policies. This is too permissive for a durable execution system: do not expose these tables as a general client write API.
+7. The live business_events INSERT policy currently allows organisation members to publish arbitrary event types when actor_user_id is null or their own ID. Direct client event publication must be restricted so clients cannot forge trusted domain events.
+8. Before enabling dispatch, harden direct table writes: keep client reads subject to tenant RLS; revoke authenticated direct writes to workflow_runs/job_queue and restrict workflow_definitions mutations to an authorised role/service path; prevent arbitrary client inserts into business_events. Preserve service_role worker access. Design narrow trigger/RPC entry points with explicit organisation-membership checks and fixed/empty search_path where SECURITY DEFINER is required.
+9. The lead event publisher and dispatcher must be narrowly scoped, derive organisation scope from the inserted lead/event row, and never trust a caller-supplied organisation ID. Use fully qualified object references. The privilege model must be reviewed before deciding whether the trigger functions can remain SECURITY INVOKER or require a tightly scoped SECURITY DEFINER owner.
+10. Keep all database objects in the same transaction. Do not call Edge Functions or external services from the trigger.
+11. Keep the worker as the execution layer. Its one-minute scheduler remains near-real-time polling, not instantaneous execution.
 
 ## Security and rollout gates
 
 - Verify the exact RLS policies for leads, business_events, workflow_runs and job_queue before writing the migration.
-- If a SECURITY DEFINER dispatcher is required to insert internal run/job rows, use an empty search_path, fully qualify every relation/function, restrict EXECUTE to the trigger owner where feasible, and prove that the function cannot be invoked as a general cross-tenant enqueue API.
+- The current grants/policies are too permissive for trusted workflow execution. Treat privilege hardening as part of the Stage 5.1 migration, not a later cleanup. Do not blindly switch functions to SECURITY DEFINER: use an empty search_path, fully qualified references, narrow execution rights and explicit tenant checks only where elevated privileges are genuinely required.
 - Do not change existing SECURITY DEFINER functions or approval logic as part of this milestone.
 - Do not use live customer data for tests. Use a dedicated synthetic organization/lead only after the migration has been reviewed.
 - No production SQL is to be applied from this design document.
