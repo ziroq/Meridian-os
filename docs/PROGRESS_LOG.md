@@ -702,3 +702,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Not yet verified: Deno type-check against the latest source, authenticated API behavior for owner/admin/member/viewer, cross-tenant denial, invalid payload handling, and concurrent update behavior.
 - Not deployed; workflow editing must remain unavailable in the product UI.
 - Next validation gate: obtain a successful CI run for the latest commits, then add authenticated endpoint tests before considering deployment.
+
+
+### Stage 5.2 technical CI verification result — 2026-12-19
+
+- Latest branch-head CI run `50532851403` completed with conclusion **success** on commit `1ca16578e0b48b2a3806cde0bcdf008e7023c268`.
+- The run executed and passed: workflow API security contract, Deno 2 setup, `deno check supabase/functions/workflow-definitions/index.ts`, and frontend TypeScript/Vite production build.
+- This confirms the current API source type-checks under Deno and the repository CI build passes. The source-contract test is not a substitute for live HTTP behavior tests.
+- Still unverified: authenticated owner/admin/member/viewer behavior, cross-tenant denial, invalid-request responses, and concurrent version conflict behavior. The function remains undeployed; no production API tests or deployment were performed.
+- Next Stage 5.2 step: add isolated runtime tests for the Edge Function request handler and authorization/data-access outcomes without using production customer data.
