@@ -98,16 +98,22 @@ function Logo({ compact = false }: { compact?: boolean }) {
 export default function Entry() {
   const [session, setSession] = useState<Session | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
-  const [initialMode, setInitialMode] = useState<"signup" | "signin">("signup");
+  const [initialMode, setInitialMode] = useState<"signup" | "signin" | "recovery">("signup");
 
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") {
+        setInitialMode("recovery");
+        setAuthOpen(true);
+      }
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  if (session) return <App />;
+  if (session && initialMode !== "recovery") return <App />;
 
   return (
     <PublicExperience
@@ -126,7 +132,7 @@ function PublicExperience({
   onStart: () => void;
   onSignIn: () => void;
   authOpen: boolean;
-  initialMode: "signup" | "signin";
+  initialMode: "signup" | "signin" | "recovery";
   onClose: () => void;
 }) {
   const [page, setPage] = useState("Overview");
@@ -236,7 +242,7 @@ function PublicExperience({
 }
 
 function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose:()=>void}) {
-  const [mode,setMode] = useState<"signup"|"signin">(initialMode);
+  const [mode,setMode] = useState<"signup"|"signin"|"recovery">(initialMode);
   const [name,setName] = useState("");
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
@@ -256,7 +262,12 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
     const client = supabase;
     if (!client) { setError("Account access is temporarily unavailable. Please try again shortly."); return; }
     await withBusy(async()=>{
-      if (mode==="signup") {
+      if (mode==="recovery") {
+        const {error: updateError}=await client.auth.updateUser({password});
+        if (updateError) throw updateError;
+        setMessage("Your password has been updated. Your Meridian session is ready.");
+        onClose();
+      } else if (mode==="signup") {
         if (name.trim().length<2) { setError("Enter your name to continue."); return; }
         const {data,error:authError}=await client.auth.signUp({
           email:email.trim(),
@@ -307,26 +318,26 @@ function AuthDialog({initialMode,onClose}:{initialMode:"signup"|"signin";onClose
         <button onClick={onClose} aria-label="Close sign in" className="absolute right-4 top-4 rounded-lg p-2 text-muted hover:bg-[#EEEAE3]"><X size={17}/></button>
         <Logo/>
         <p className="mt-7 text-[9px] font-semibold uppercase tracking-[.16em] text-[#A64B31]">Your business workspace starts here</p>
-        <h2 id="meridian-auth-title" className="mt-2 font-display text-2xl font-semibold tracking-[-.035em]">{mode==="signup"?"Create your Meridian account":"Welcome back"}</h2>
-        <p className="mt-2 text-xs leading-5 text-muted">{mode==="signup"?"One connected workspace for your customers, operations and cash.":"Sign in to continue to your Meridian workspace."}</p>
+        <h2 id="meridian-auth-title" className="mt-2 font-display text-2xl font-semibold tracking-[-.035em]">{mode==="signup"?"Create your Meridian account":mode==="recovery"?"Set a new password":"Welcome back"}</h2>
+        <p className="mt-2 text-xs leading-5 text-muted">{mode==="signup"?"One connected workspace for your customers, operations and cash.":mode==="recovery"?"Choose a new password for your Meridian account.":"Sign in to continue to your Meridian workspace."}</p>
 
         {friendlyError && <p role="alert" className="mt-4 rounded-lg border border-[#E2B49F] bg-[#F8E9E1] p-3 text-xs leading-5 text-[#843E2C]">{friendlyError}</p>}
         {message && <p role="status" className="mt-4 rounded-lg border border-[#D8D1C8] bg-[#EEEAE3] p-3 text-xs leading-5 text-ink">{message}</p>}
 
-        <button type="button" onClick={googleSignIn} disabled={busy} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#C6C0B8] bg-white px-4 text-xs font-semibold text-[#403836] hover:bg-[#FAF9F6] disabled:opacity-60">
+        {mode!=="recovery" && <><button type="button" onClick={googleSignIn} disabled={busy} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#C6C0B8] bg-white px-4 text-xs font-semibold text-[#403836] hover:bg-[#FAF9F6] disabled:opacity-60">
           <GoogleMark/>Continue with Google
         </button>
-        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-[#D8D1C8]"/><span className="text-[10px] text-muted">or continue with email</span><div className="h-px flex-1 bg-[#D8D1C8]"/></div>
+        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-[#D8D1C8]"/><span className="text-[10px] text-muted">or continue with email</span><div className="h-px flex-1 bg-[#D8D1C8]"/></div></>}
 
         <form onSubmit={submit} className="space-y-3">
           {mode==="signup" && <label className="block text-xs font-medium">Your name<input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>}
-          <label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>
-          <label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={mode==="signup"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>
+          {mode!=="recovery" && <label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>}
+          <label className="block text-xs font-medium">{mode==="recovery"?"New password":"Password"}<input required minLength={8} type="password" autoComplete={mode!=="signin"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 min-h-11 w-full rounded-lg border border-[#C6C0B8] bg-white px-3 text-sm outline-none focus:border-[#C7603C]"/></label>
           {mode==="signin" && <div className="text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-[11px] font-medium text-[#A64B31] underline underline-offset-4 disabled:opacity-50">Forgot password?</button></div>}
-          <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#C7603C] px-4 text-xs font-semibold text-white hover:bg-[#A64B31] disabled:opacity-60">{busy?<LoaderCircle className="animate-spin" size={15}/>:<ArrowRight size={15}/>} {mode==="signup"?"Create account":"Sign in with email"}</button>
+          <button disabled={busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#C7603C] px-4 text-xs font-semibold text-white hover:bg-[#A64B31] disabled:opacity-60">{busy?<LoaderCircle className="animate-spin" size={15}/>:<ArrowRight size={15}/>} {mode==="signup"?"Create account":mode==="recovery"?"Update password":"Sign in with email"}</button>
         </form>
 
-        <button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");}} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{mode==="signup"?"Already have an account? Sign in":"New to Meridian? Create an account"}</button>
+        {mode!=="recovery" && <button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");}} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{mode==="signup"?"Already have an account? Sign in":"New to Meridian? Create an account"}</button>}
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><LockKeyhole size={12}/>Secure account access · Your business data stays private</p>
         {!isSupabaseConfigured && <p className="mt-3 text-center text-[10px] text-[#A64B31]">Account services are not connected in this deployment yet.</p>}
       </section>
