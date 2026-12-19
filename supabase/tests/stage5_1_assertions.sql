@@ -141,4 +141,33 @@ begin
 end;
 $$;
 
+
+-- Workflow-emitted events carry a reserved origin marker and must not recursively
+-- dispatch the same event-trigger system.
+insert into public.business_events (
+  organization_id, event_type, schema_version, entity_type, entity_id,
+  actor_user_id, payload, idempotency_key
+)
+values (
+  '10000000-0000-0000-0000-000000000001',
+  'lead.created',
+  1,
+  'lead',
+  (select id from public.leads where full_name = 'Test Lead'),
+  null,
+  '{"_meridian_workflow_origin":{"workflow_run_id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","step_id":"emit-lead"}}'::jsonb,
+  'workflow:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb:emit-lead'
+);
+
+do $
+begin
+  if (select count(*) from public.workflow_runs) <> 1 then
+    raise exception 'Workflow-emitted event recursively created another workflow run';
+  end if;
+  if (select count(*) from public.job_queue where job_type = 'workflow.execute') <> 1 then
+    raise exception 'Workflow-emitted event recursively created another queue job';
+  end if;
+end;
+$;
+
 select 'STAGE_5_1_TESTS_PASSED' as result;
