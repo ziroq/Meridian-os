@@ -34,3 +34,12 @@ A read-only catalog snapshot is available at `supabase/recovery/live_schema_snap
 ## Schema recovery status
 
 The forensic catalog reconstruction is stored at `recovery/live_schema_snapshot_20261219.sql` on the recovery branch. It is not a deployable migration. It includes the extracted public table definitions, constraints, functions, triggers, indexes, RLS policies and public table grants, but does not yet cover all managed Supabase configuration or pass clean replay validation. Do not apply it to production. See `docs/PROGRESS_LOG.md` for the exact remaining gaps and the temporary validation-branch cost gate.
+
+
+## Zero-cost migration recovery audit
+
+A read-only recovery pass has inventoried the 17 live migration records, checked the two repository migration files against the ledger, searched accessible commit history, and run narrow structural consistency checks on the forensic schema snapshot. The two checked-in migration filename versions do not match the corresponding live ledger versions. No original SQL for the other 15 ledger entries was found in the inspected history.
+
+The snapshot passes limited text-structure checks but is not a PostgreSQL-validated or replay-tested baseline. It remains a forensic aid only and must not be applied to production. No paid Supabase branch was created and no production changes were made.
+
+Full findings and the safe next sequence: [Zero-Cost Migration Recovery Audit](recovery/ZERO_COST_MIGRATION_RECOVERY_AUDIT_20261219.md).
