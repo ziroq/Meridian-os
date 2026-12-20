@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  AlertCircle, Check, ChevronDown, Copy, LoaderCircle, Plus, RefreshCw,
+  AlertCircle, Check, Copy, LoaderCircle, Plus, RefreshCw,
   Workflow, X, Pencil, Power, GitBranch, ShieldCheck
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
