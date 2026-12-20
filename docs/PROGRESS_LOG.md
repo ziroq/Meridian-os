@@ -881,3 +881,44 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Cloudflare Pages project: `meridian-preview` / `5b0203f8-8242-4386-8ec3-da759da75928`, linked to `ziroq/Meridian-os`. Build command `npm run build`, output `dist`. Preview branch allowlist is only `recovery/schema-baseline-reconstruction`; production auto-deployments are disabled. The earlier ad-hoc deployment from `main` remains historical and is not the recovery-branch UI preview.
 - The preview environment config is saved, but the recovery-branch preview deployment and signed-in browser acceptance are **not yet verified**. Do not enable `VITE_ENABLE_WORKFLOW_UI` on production or merge the recovery branch.
 - Next: verify the new branch commit CI, confirm Cloudflare generated a preview deployment for the recovery branch, then inspect the preview and complete role-based browser acceptance. Stage 5.2 remains open until those checks pass.
+
+
+## 11. Authentication and Cloudflare Pages repair — 2026-12-20
+
+### Confirmed defects in the deployed frontend/configuration
+
+- The unauthenticated app rendered the account-creation form immediately; there was no public product entry page.
+- The authentication component only implemented email/password. There was no Google OAuth action.
+- The app did not handle duplicate email signup responses, password-reset requests, or the PASSWORD_RECOVERY session event.
+- The current Cloudflare Pages project had the Supabase URL and publishable key configured for Preview, but not Production. The previous canonical production deployment therefore had no Supabase browser configuration.
+- The Cloudflare Pages project is meridian-preview and is connected to this repository. Its production branch is main; production auto-deploy remains disabled while changes are tested.
+
+### Implemented in branch fix/auth-public-entry-google-callback
+
+- Added a public product landing page with real product descriptions and no fabricated usage metrics.
+- Made sign-in the default path; account creation is an explicit action.
+- Added Google OAuth using the deployed Meridian origin as the callback.
+- Kept email/password signup and sign-in; duplicate signup responses with an empty identity list now direct the user to sign in instead of displaying a false check-your-email success message.
+- Added password-reset requests and a password-recovery screen for the PASSWORD_RECOVERY event.
+- Email confirmation and password-reset requests use window.location.origin as the redirect destination, returning to the Meridian app root.
+- Updated hosting configuration copy to Cloudflare Pages.
+
+### Cloudflare Pages changes
+
+- Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in both Preview and Production environment configuration.
+- Added this repair branch to the preview branch allowlist.
+- Preview deployment b7a9be59 completed build and deploy successfully: https://b7a9be59.meridian-preview-ea9.pages.dev
+- Branch alias: https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev
+- Production auto-deploy remains disabled. The canonical production deployment has not been replaced by this preview.
+
+### Review and remaining acceptance work
+
+- Pull request: https://github.com/ziroq/Meridian-os/pull/4 (targets the recovery branch, not main).
+- Supabase Auth URL Configuration still needs the official Site URL and allowed redirect URLs set for the Cloudflare Pages domain and preview wildcard.
+- Inspect the confirmation and recovery email templates. When using emailRedirectTo, custom templates should use {{ .RedirectTo }} where appropriate rather than hard-coding {{ .SiteURL }}.
+- Confirm Google is enabled in Supabase Auth and that the Google OAuth client has the Supabase callback URI configured.
+- Test a genuinely new email signup, an existing email signup, password sign-in, Google sign-in, email confirmation callback, password reset, and return-to-workspace behavior.
+- Verify email delivery and inbox placement with one controlled new-account test. Duplicate-account requests may intentionally send no new confirmation email.
+- No Supabase Auth provider, URL allowlist, SMTP, or email-template settings were changed by this repair.
+
+Do not merge to main or replace production until the Supabase redirect/template/provider checks and browser acceptance tests pass.
