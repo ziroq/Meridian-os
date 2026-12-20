@@ -895,8 +895,8 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 
 ### Implemented in branch fix/auth-public-entry-google-callback
 
-- Added a public product landing page with real product descriptions and no fabricated usage metrics.
-- Made sign-in the default path; account creation is an explicit action.
+- Added src/Entry.tsx as the public product experience and auth entrypoint, preserving the authenticated App workspace. It shows real product descriptions and no fabricated usage metrics.
+- Added a public product overview before authentication; Sign in and Get started open the same in-app authentication dialog in the requested mode.
 - Added Google OAuth using the deployed Meridian origin as the callback.
 - Kept email/password signup and sign-in; duplicate signup responses with an empty identity list now direct the user to sign in instead of displaying a false check-your-email success message.
 - Added password-reset requests and a password-recovery screen for the PASSWORD_RECOVERY event.
