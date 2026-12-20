@@ -78,7 +78,10 @@ const starterDefinition: WorkflowDefinition = {
 };
 
 export default function WorkflowManager({ organizationId, role }: Props) {
-  const [workflows, setWorkflows] = useState<WorkflowRecord[]>([]);\n  const [runs, setRuns] = useState<WorkflowRun[]>([]);\n  const [approvals, setApprovals] = useState<WorkflowApproval[]>([]);\n  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [workflows, setWorkflows] = useState<WorkflowRecord[]>([]);
+  const [runs, setRuns] = useState<WorkflowRun[]>([]);
+  const [approvals, setApprovals] = useState<WorkflowApproval[]>([]);
+  const [queue, setQueue] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
