@@ -845,3 +845,15 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Applied the migration to production successfully. A follow-up privilege query confirmed the exact required privileges are now present.
 - Re-ran only the failed GitHub Actions job (attempt 2) for run `50591991711`. At log update time, the retry was queued; final acceptance results and cleanup remain pending.
 - No application deployment, frontend feature-flag change, branch merge, or PR was performed. `VITE_ENABLE_WORKFLOW_UI` remains OFF.
+
+
+### Stage 5.2 — hosted production API acceptance passed — 2026-12-20
+
+- Fixed the production acceptance blocker by applying migration `20261220100000_stage5_2_service_role_scoped_grants.sql`. The service-role grants are limited to the tables/operations needed by the server-side workflow API and its cleanup path; the API continues to authenticate the caller and enforce organization membership/role checks.
+- GitHub Actions production acceptance run [50591991711](https://github.com/ziroq/Meridian-os/actions/runs/50591991711), attempt 2, completed **success** against the deployed hosted `workflow-definitions` endpoint and QA organization `Meridian test`.
+- All 12 production checks passed: owner list/create/update; admin create; created workflow starts disabled at version 1; member read and member create/update denial; viewer update denial; non-member denial; stale-version conflict; invalid bearer-token rejection.
+- Runner output explicitly reported `RESULT: ALL PRODUCTION ACCEPTANCE CHECKS PASSED`.
+- Post-run cleanup was independently checked in production: QA organization has exactly its original one owner membership; workflow count is back to its prior baseline of two; no acceptance-test-named workflow remains; `auth.users` contains zero `stage5-2-%@meridian.invalid` temporary users. No cleanup warnings appeared in the job output.
+- Branch CI run [50591127939](https://github.com/ziroq/Meridian-os/actions/runs/50591127939) also completed **success**: build/security/API type-check/runtime tests/frontend build all passed, and isolated real-Auth integration passed.
+- Stage 5.2 production API authentication/authorization acceptance is now **passed**. This does not yet certify the gated browser workflow UI or complete Stage 5.2 end-to-end UI acceptance. `VITE_ENABLE_WORKFLOW_UI` remains OFF; no frontend deployment, merge, or PR was performed.
+- **Next:** validate the gated WorkflowManager against the hosted API through a real signed-in browser session, including `functions.invoke` URL/query handling, owner/admin create and enable/disable, member/viewer read-only behavior, loading/error/empty states. Only after this browser QA passes should the feature flag be considered for a separately authorized frontend deployment. Then continue Stage 5.2 remaining definition-management requirements; do not jump to Stage 5.3 yet.
