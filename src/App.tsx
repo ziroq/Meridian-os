@@ -235,6 +235,8 @@ export default function App() {
     balances: Object.fromEntries(cashSummary.filter(item => Number(item.open_invoice_count) > 0).map(item => [item.currency, Number(item.outstanding_amount)]))
   }), [recordCounts, cashSummary]);
 
+  const activePage = page.trim().toLowerCase();
+
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
   if (!session) return <AuthScreen mode={authMode} setMode={setAuthMode} email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} error={error} message={message} onSubmit={submitAuth} />;
@@ -278,52 +280,6 @@ export default function App() {
           {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
-          ) : page==="Workflows" ? (
-            <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
-          ) : page==="Demand" ? (
-            <>
-              <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                <Metric label="Total leads" value={String(leads.length)} note="Records in this workspace" icon={<Users size={16}/>}/>
-                <Metric label="New leads" value={String(leads.filter(lead=>lead.status==="new").length)} note="Awaiting first qualification" icon={<ArrowUpRight size={16}/>}/>
-                <Metric label="Lead sources" value={String(new Set(leads.map(lead=>lead.source).filter(Boolean)).size)} note="Distinct recorded sources" icon={<Activity size={16}/>}/>
-              </div>
-              <section className="panel mt-5 p-5">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                  <div><p className="eyebrow">Demand capture</p><h2 className="mt-1 font-display text-xl font-semibold">Lead pipeline</h2><p className="mt-1 text-xs text-muted">Capture every prospect with its source, owner and follow-up context.</p></div>
-                  <button onClick={()=>setShowLeadForm(v=>!v)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Add lead</button>
-                </div>
-                {showLeadForm && <form onSubmit={addLead} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2">
-                  <label className="text-[11px] font-medium">Full name<input required maxLength={160} value={leadName} onChange={e=>setLeadName(e.target.value)} placeholder="Prospect name" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-                  <label className="text-[11px] font-medium">Email<input type="email" maxLength={254} value={leadEmail} onChange={e=>setLeadEmail(e.target.value)} placeholder="name@company.com" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-                  <label className="text-[11px] font-medium">Phone<input maxLength={40} value={leadPhone} onChange={e=>setLeadPhone(e.target.value)} placeholder="Phone number" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-                  <label className="text-[11px] font-medium">Lead source<select value={leadSource} onChange={e=>setLeadSource(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"><option value="website">Website</option><option value="referral">Referral</option><option value="social">Social media</option><option value="outbound">Outbound</option><option value="advertising">Advertising</option><option value="event">Event</option><option value="other">Other</option></select></label>
-                  <label className="text-[11px] font-medium sm:col-span-2">Context / notes<textarea maxLength={4000} rows={3} value={leadNotes} onChange={e=>setLeadNotes(e.target.value)} placeholder="What did this prospect ask for? Any useful context for the next interaction?" className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
-                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving} className="rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save lead"}</button><button type="button" onClick={()=>setShowLeadForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button></div>
-                </form>}
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left">
-                    <thead><tr className="border-b border-line text-[10px] uppercase tracking-wider text-muted"><th className="py-3 pr-3 font-semibold">Prospect</th><th className="py-3 pr-3 font-semibold">Source</th><th className="py-3 pr-3 font-semibold">Status</th><th className="py-3 pr-3 font-semibold">Added</th></tr></thead>
-                    <tbody className="divide-y divide-line">{leads.map(lead=><tr key={lead.id}><td className="py-3 pr-3"><p className="text-xs font-semibold">{lead.full_name}</p><p className="mt-1 text-[10px] text-muted">{lead.email||lead.phone||"No contact details"}</p></td><td className="py-3 pr-3 text-xs capitalize">{(lead.source||"unknown").replaceAll("_"," ")}</td><td className="py-3 pr-3"><span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] capitalize text-muted">{lead.status.replaceAll("_"," ")}</span></td><td className="py-3 pr-3 text-[10px] text-muted">{new Date(lead.created_at).toLocaleDateString()}</td></tr>)}{!leads.length&&<tr><td colSpan={4}><Empty text={loadingData?"Loading leads…":"No leads captured yet. Add your first prospect to start building the demand pipeline."}/></td></tr>}</tbody>
-                  </table>
-                </div>
-              </section>
-            </>
-          ) : page==="Workflows" ? (
-            <section className="panel mt-7 max-w-3xl p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-soft text-muted"><Workflow size={18}/></div>
-              <p className="eyebrow mt-4">Stage 5.2 · API deployed</p>
-              <h2 className="mt-2 font-display text-xl font-semibold">Workflow management is awaiting live authorization tests.</h2>
-              <p className="mt-2 text-xs leading-6 text-muted">The secure workflow API is deployed. The application interface is prepared but remains disabled until authenticated owner/admin workflow creation and update tests, plus member/viewer access-denial tests, pass.</p>
-              <div className="mt-5 rounded-xl border border-line bg-surface-soft p-4">
-                <p className="text-[11px] font-semibold">Current safeguards</p>
-                <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-5 text-muted">
-                  <li>API gateway requires a valid Supabase JWT.</li>
-                  <li>Workflow writes require an owner or admin role.</li>
-                  <li>Every request is scoped to the active organization.</li>
-                  <li>Workflow updates require the expected version.</li>
-                </ul>
-              </div>
-            </section>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
               <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
