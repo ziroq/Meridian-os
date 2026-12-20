@@ -29,8 +29,8 @@ The connected Supabase project reported these applied versions:
 | 20261219182757 | fix_organization_update_membership_policy |
 | 20261219194546 | stage5_trusted_lead_event_dispatch |
 | 20261220063759 | stage5_2_service_role_scoped_grants |
-| 20261220110000 | stage5_2_operational_actions_and_approval_decisions |
-| 20261220111000 | stage5_2_include_customer_on_lead_event |
+| 20261220145740 | stage5_2_operational_actions_and_approval_decisions |
+| 20261220150045 | stage5_2_include_customer_on_lead_event |
 
 ## Repository state
 
