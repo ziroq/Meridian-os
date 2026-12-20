@@ -37,8 +37,6 @@ type FormMode = "create" | "edit" | "duplicate";
 
 const eventChoices = [
   { value: "lead.created", label: "A new lead is created" },
-  { value: "lead.review_requested", label: "A lead review is requested" },
-  { value: "lead.processed", label: "A lead is processed" },
 ];
 const inputClass = "mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs outline-none focus:border-accent";
 const labelClass = "block text-[11px] font-medium text-ink";
@@ -278,7 +276,7 @@ export default function WorkflowManager({ organizationId, role }: Props) {
                 {eventChoices.map(choice => <option key={choice.value} value={choice.value}>{choice.label} · {choice.value}</option>)}
               </select>
             </label>
-            <p className="mt-2 text-[10px] leading-5 text-muted">The trigger is matched against trusted events recorded for this business workspace.</p>
+            <p className="mt-2 text-[10px] leading-5 text-muted">Only currently supported business events are offered here. Additional event sources will appear when their domain-event contracts are implemented and verified.</p>
           </div>
 
           <div className="rounded-xl border border-line p-4">
