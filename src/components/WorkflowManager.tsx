@@ -99,8 +99,11 @@ export default function WorkflowManager({ organizationId, role }: Props) {
     setLoading(true);
     setError("");
     try {
-      const result = await callWorkflowApi<{ workflows: WorkflowRecord[] }>(organizationId, "GET");
+      const result = await callWorkflowApi<{ workflows: WorkflowRecord[]; runs: WorkflowRun[]; approvals: WorkflowApproval[]; queue: QueueItem[] }>(organizationId, "GET");
       setWorkflows(result.workflows ?? []);
+      setRuns(result.runs ?? []);
+      setApprovals(result.approvals ?? []);
+      setQueue(result.queue ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load workflows.");
     } finally {
