@@ -13,7 +13,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] React + TypeScript + Vite application foundation
 - [x] Tailwind design tokens and responsive application shell
 - [x] Supabase JavaScript client and safe browser-key boundary
-- [x] GitHub source control and Netlify target
+- [x] GitHub source control and Cloudflare Pages target
 - [ ] Repeatable clean install/build and CI verification
 - [ ] Verify environment configuration and production deployment lifecycle
 
@@ -23,7 +23,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Role vocabulary stored: owner, admin, member, viewer
 - [x] RLS enabled on inspected public business tables
 - [x] Organisation-scoped policies and creator bootstrap flow
-- [ ] Email confirmation/recovery lifecycle QA (signup email was received in spam during user test)
+- [ ] Email confirmation/recovery lifecycle QA (public-first auth, Google OAuth, email/password, duplicate-account guidance and password reset implemented in auth repair branch; Supabase URL/template/provider configuration still requires verification)
 - [ ] Two-user/two-tenant isolation test suite
 - [ ] Invitation and role-management workflow
 
