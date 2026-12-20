@@ -308,7 +308,7 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : page === "workflows" ? (
+          ) : activePage === "workflows" ? (
             <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
