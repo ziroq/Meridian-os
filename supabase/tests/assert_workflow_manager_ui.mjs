@@ -14,6 +14,10 @@ const checks = [
   ["keeps edited workflows disabled pending review", /is_enabled: false/.test(source)],
   ["supports duplicate workflow creation", /formMode === "duplicate"/.test(source)],
   ["surfaces loading, error and empty states", /Loading workflows/.test(source) && /role="alert"/.test(source) && /No workflows yet/.test(source)],
+  ["supports real task creation steps", /task\.create/.test(source) && /Task title/.test(source)],
+  ["shows approval inbox and decisions", /Approval inbox/.test(source) && /decideApproval/.test(source)],
+  ["shows workflow execution history", /Recent workflow runs/.test(source) && /run\.last_error/.test(source)],
+  ["shows queue health and failures", /Queue health/.test(source) && /job\.status === "failed"/.test(source)],
 ];
 for (const [label, passed] of checks) {
   assert.equal(passed, true, label);
