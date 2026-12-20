@@ -257,7 +257,7 @@ export default function App() {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-muted">Workspace</p>
-        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label);setMobileNav(false);}} className={"nav-item "+(page===item.label?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
+        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label === "Workflows" ? "workflows" : item.label);setMobileNav(false);}} className={"nav-item "+(activePage===item.label.toLowerCase()?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
       </nav>
       <div className="border-t border-line p-3">
         <div className="rounded-xl bg-surface-soft p-3"><div className="flex items-center gap-2 text-accent-strong"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">Metrics come from your workspace records. No activity is fabricated.</p></div>
@@ -276,7 +276,7 @@ export default function App() {
           <div className="flex items-center gap-3"><span className="hidden text-[11px] text-muted sm:block">{session.user.email}</span><button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted hover:bg-canvas"><LogOut size={16}/></button></div>
         </header>
         <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">{page==="Overview"?"Workspace overview":"Business engine"}</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{page}</h1><p className="mt-1 text-xs text-muted">{descriptions[page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">{page==="Overview"?"Workspace overview":activePage==="workflows"?"Stage 5.2 · Automation control":"Business engine"}</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{activePage==="workflows"?"Workflows":page}</h1><p className="mt-1 text-xs text-muted">{descriptions[activePage==="workflows"?"Workflows":page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>
           {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
@@ -308,7 +308,7 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : activePage === "workflows" ? (
+          ) : page === "workflows" ? (
             <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
