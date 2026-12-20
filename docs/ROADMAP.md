@@ -56,6 +56,17 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] End-to-end tenant-safe workflow and failure-recovery tests
 - [ ] Reconcile live migration history with checked-in migration baseline
 
+### Stage 5.2 — Workflow definition management
+- [x] Authenticated, tenant-scoped workflow-definition API
+- [x] Owner/admin write enforcement and member/viewer read-only API access
+- [x] Version-checked updates and safe disabled-by-default create/edit/duplicate flows
+- [x] Workspace Workflows route behind the Preview-only feature flag
+- [x] Visual trigger-and-action builder for the currently supported lead-created event
+- [x] Event-emission and approval-request step configuration
+- [x] Automated UI-contract checks added to CI
+- [ ] Signed-in browser acceptance for owner/admin and member/viewer roles
+- [ ] Verify real create/edit/duplicate/enable/disable flows and UI loading/empty/error states in Preview
+
 ## Stage 6 — Demand engine
 - [ ] Lead capture, source attribution, assignment and response tracking
 - [ ] Follow-up reminders and lead lifecycle history
@@ -97,4 +108,4 @@ The frontend currently supports authentication, workspace creation, customer rec
 
 The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker currently supports health checks, workflow execution/resume, event emission and approval requests; it is not yet a general business action engine.
 
-**Current work:** Stage 5.2 — workflow definition management. Production API role/permission acceptance has passed; the WorkflowManager is now connected to the workspace's Workflows page behind a preview-only feature flag. Complete signed-in browser acceptance before closing Stage 5.2. Do not begin Stage 5.3 until this milestone is accepted. See [the engineering progress log](PROGRESS_LOG.md) for evidence and remaining checks.
+**Current work:** Stage 5.2 — workflow definition management. The authenticated API acceptance has passed and the workspace now has a visual trigger-and-action builder behind the Preview-only feature flag. Automated UI contract checks are in CI. Signed-in browser acceptance remains the final Stage 5.2 gate; do not begin Stage 5.3 until that acceptance passes. See [the engineering progress log](PROGRESS_LOG.md) for evidence and remaining checks.
