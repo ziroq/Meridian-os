@@ -48,6 +48,27 @@ function validateDefinition(value: unknown): string | null {
       if (raw.payload !== undefined && !isRecord(raw.payload)) {
         return `step ${index + 1} payload must be an object`;
       }
+    } else if (raw.type === "task.create") {
+      if (!isRecord(raw.payload) || typeof raw.payload.title !== "string" ||
+          !raw.payload.title.trim() || raw.payload.title.length > 240) {
+        return `step ${index + 1} requires a task title (1 to 240 characters)`;
+      }
+      if (raw.payload.description !== undefined &&
+          (typeof raw.payload.description !== "string" || raw.payload.description.length > 4000)) {
+        return `step ${index + 1} has an invalid task description`;
+      }
+      if (raw.payload.priority !== undefined &&
+          !["low", "normal", "high", "urgent"].includes(String(raw.payload.priority))) {
+        return `step ${index + 1} has an invalid task priority`;
+      }
+      if (raw.payload.assign_to_lead_owner !== undefined &&
+          typeof raw.payload.assign_to_lead_owner !== "boolean") {
+        return `step ${index + 1} has an invalid lead-owner assignment setting`;
+      }
+      if (raw.payload.use_event_customer !== undefined &&
+          typeof raw.payload.use_event_customer !== "boolean") {
+        return `step ${index + 1} has an invalid customer-link setting`;
+      }
     } else if (raw.type === "approval.request") {
       if (raw.payload !== undefined && !isRecord(raw.payload)) {
         return `step ${index + 1} payload must be an object`;
@@ -114,13 +135,30 @@ export function createWorkflowDefinitionsHandler(
     if (!membership) return json({ error: "forbidden" }, 403);
 
     if (req.method === "GET") {
-      const { data, error } = await admin
-        .from("workflow_definitions")
-        .select("id,organization_id,name,description,trigger_type,definition,is_enabled,version,created_at,updated_at")
-        .eq("organization_id", organizationId)
-        .order("updated_at", { ascending: false });
-      if (error) throw error;
-      return json({ workflows: data ?? [] });
+      const [workflowResult, runResult, approvalResult, queueResult] = await Promise.all([
+        admin.from("workflow_definitions")
+          .select("id,organization_id,name,description,trigger_type,definition,is_enabled,version,created_at,updated_at")
+          .eq("organization_id", organizationId).order("updated_at", { ascending: false }),
+        admin.from("workflow_runs")
+          .select("id,workflow_id,status,attempt_count,started_at,finished_at,last_error,input_snapshot,output_snapshot,created_at,updated_at")
+          .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50),
+        admin.from("approvals")
+          .select("id,workflow_run_id,action_type,action_payload,status,reason,expires_at,decided_at,decision_note,step_index,created_at")
+          .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50),
+        admin.from("job_queue")
+          .select("id,job_type,status,attempts,last_error,created_at,updated_at")
+          .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(25),
+      ]);
+      if (workflowResult.error) throw workflowResult.error;
+      if (runResult.error) throw runResult.error;
+      if (approvalResult.error) throw approvalResult.error;
+      if (queueResult.error) throw queueResult.error;
+      return json({
+        workflows: workflowResult.data ?? [],
+        runs: runResult.data ?? [],
+        approvals: approvalResult.data ?? [],
+        queue: queueResult.data ?? [],
+      });
     }
 
     if (!["owner", "admin"].includes(membership.role)) {
@@ -165,6 +203,26 @@ export function createWorkflowDefinitionsHandler(
         .single();
       if (error) throw error;
       return json({ workflow: data }, 201);
+    }
+
+    if (body.action === "approval.decide") {
+      const approvalId = typeof body.approval_id === "string" ? body.approval_id : "";
+      const decision = body.decision;
+      if (!approvalId || !["approved", "rejected"].includes(String(decision))) {
+        return json({ error: "approval_id_and_valid_decision_required" }, 400);
+      }
+      const { data, error } = await admin.rpc("decide_workflow_approval", {
+        p_organization_id: organizationId,
+        p_approval_id: approvalId,
+        p_decision: decision,
+        p_decision_note: typeof body.decision_note === "string" ? body.decision_note : null,
+        p_actor_user_id: userId,
+      });
+      if (error) {
+        const status = error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 409;
+        return json({ error: error.message }, status);
+      }
+      return json({ approval: data });
     }
 
     const workflowId = typeof body.id === "string" ? body.id : "";
