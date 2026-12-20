@@ -348,6 +348,13 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Unauthorized" }, 401);
   }
 
+  const { data: expiredApprovals, error: expiryError } = await supabase.rpc("expire_workflow_approvals");
+  if (expiryError) {
+    console.error("Approval expiry sweep failed:", expiryError.message);
+  } else if (typeof expiredApprovals === "number" && expiredApprovals > 0) {
+    console.log("Expired workflow approvals:", expiredApprovals);
+  }
+
   const workerId = crypto.randomUUID();
   const { data: jobs, error: claimError } = await supabase.rpc("claim_jobs", {
     p_worker_id: workerId,
