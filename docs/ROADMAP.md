@@ -97,4 +97,4 @@ The frontend currently supports authentication, workspace creation, customer rec
 
 The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker currently supports health checks, workflow execution/resume, event emission and approval requests; it is not yet a general business action engine.
 
-**Current work:** Stage 5.1 — event production and dispatch. Do not begin Stage 6 until Stage 5 acceptance tests pass. See [the engineering progress log](PROGRESS_LOG.md) for the verified snapshot, detailed checklist and next actions.
+**Current work:** Stage 5.2 — workflow definition management. Production API role/permission acceptance has passed; the WorkflowManager is now connected to the workspace's Workflows page behind a preview-only feature flag. Complete signed-in browser acceptance before closing Stage 5.2. Do not begin Stage 5.3 until this milestone is accepted. See [the engineering progress log](PROGRESS_LOG.md) for evidence and remaining checks.
