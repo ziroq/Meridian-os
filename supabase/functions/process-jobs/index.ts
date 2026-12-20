@@ -174,6 +174,43 @@ async function processWorkflowJob(
       continue;
     }
 
+    if (stepType === "task.create") {
+      const taskPayload = isRecord(rawStep.payload) ? rawStep.payload : {};
+      const title = typeof taskPayload.title === "string" ? taskPayload.title.trim() : "";
+      if (!title || title.length > 240) {
+        throw new JobFailure(`Workflow step ${stepId} has an invalid task title`, false);
+      }
+      const eventPayload = isRecord(inputSnapshot.payload) ? inputSnapshot.payload : {};
+      const assigneeUserId = taskPayload.assign_to_lead_owner === true &&
+        typeof eventPayload.owner_user_id === "string" ? eventPayload.owner_user_id : null;
+      const customerId = taskPayload.use_event_customer === true &&
+        typeof eventPayload.customer_id === "string" ? eventPayload.customer_id : null;
+      const priority = ["low", "normal", "high", "urgent"].includes(String(taskPayload.priority))
+        ? String(taskPayload.priority) : "normal";
+      const { data: taskResult, error: taskError } = await supabase.rpc("create_workflow_task_action", {
+        p_organization_id: job.organization_id,
+        p_workflow_run_id: run.id,
+        p_step_id: stepId,
+        p_title: title,
+        p_description: typeof taskPayload.description === "string" ? taskPayload.description.slice(0, 4000) : null,
+        p_priority: priority,
+        p_assignee_user_id: assigneeUserId,
+        p_customer_id: customerId,
+        p_due_at: null,
+      });
+      if (taskError || !isRecord(taskResult) || typeof taskResult.task_id !== "string") {
+        throw new JobFailure(taskError?.message ?? "Task action did not return a task", true);
+      }
+      completedSteps.push({
+        id: stepId,
+        type: "task.create",
+        status: "succeeded",
+        task_id: taskResult.task_id,
+        duplicate: taskResult.duplicate === true,
+      });
+      continue;
+    }
+
     if (stepType === "approval.request") {
       const expiresSeconds = typeof rawStep.expires_in_seconds === "number"
         ? Math.min(2592000, Math.max(60, Math.floor(rawStep.expires_in_seconds)))
