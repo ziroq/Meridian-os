@@ -967,3 +967,13 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Added UI/API/worker contract checks to CI. A first Preview build caught an invalid literal newline in the new component state declarations; corrected it before the next build. The first corrected Preview build was still running at the time of this log update.
 - Executed a transaction-only QA script against the existing QA workspace to verify repeated task action calls return the same task and approved approvals enqueue a resume job. The script ended with ROLLBACK; no QA task, workflow run, approval or queue job was retained.
 - **Not yet closed:** final Preview build and CI completion, signed-in browser acceptance for owner/admin/member/viewer, end-to-end worker execution against a real lead-created event, full worker-level rejection/expiry/tenant-isolation automated tests, and migration-history reconciliation. No Production frontend deployment, branch merge or PR merge was performed.
+
+
+### Stage 5.2 — Preview build and CI follow-up — 2026-12-20
+
+- Cloudflare Pages Preview deployment `cc0af6a7` completed successfully for frontend commit `43449b3dffca2838c539536e6e230b776679daf2`. Cloudflare build ran `tsc --noEmit && vite build` and published the assets successfully.
+- The deployed Preview includes the task-create builder, recent run history, approval inbox/decisions and queue health panel. Preview environment has `VITE_ENABLE_WORKFLOW_UI=true`; Production frontend deployment/configuration remains untouched.
+- GitHub Actions build job for commit `49268ea253ab036d5d01f404c410b785a086b6e4` completed successfully, including API security contract, UI contract, worker contract, Deno type-check, runtime API tests, acceptance-script type checks and frontend build. The separate isolated Supabase Auth integration job was still running at the last status check.
+- The live Supabase project confirms the action execution table and task/approval/expiry functions exist. Transaction-only QA verified lead-created dispatch to workflow run/job, idempotent task creation, approval approval/resume, rejection/cancellation and expiry/failure. Each QA transaction was rolled back; no test business records remain.
+- Edge Function versions verified active: `workflow-definitions` v2 and `process-jobs` v9.
+- **Remaining before Stage 5.3:** signed-in browser acceptance of the Preview panel and role permissions; final isolated Auth integration job completion; full migration-baseline reconciliation; and broader worker-level failure/retry/tenant-isolation acceptance. No Production frontend deployment or merge has occurred.
