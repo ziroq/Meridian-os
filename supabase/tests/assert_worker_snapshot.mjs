@@ -9,6 +9,7 @@ const checks = [
   ["workflow-emitted events carry recursion marker", /_meridian_workflow_origin/],
   ["worker executes task.create through the idempotent database function", /stepType === "task\.create"[\s\S]*?create_workflow_task_action/.test(source)],
   ["worker records task identifiers in completed steps", /task_id: taskResult\.task_id/.test(source)],
+  ["worker expires overdue approvals on each cycle", /expire_workflow_approvals/],
 ];
 
 const failed = checks.filter(([, test]) => typeof test === "boolean" ? !test : !test.test(source));
