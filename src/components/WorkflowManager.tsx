@@ -87,7 +87,7 @@ export default function WorkflowManager({ organizationId, role }: Props) {
     setError("");
     setNotice("");
     setFormMode(mode);
-    setEditingWorkflow(mode === "edit" ? workflow ?? null : null);
+    setEditingWorkflow(mode === "create" ? null : workflow ?? null);
     setName(mode === "create" ? "" : `${workflow?.name ?? "Workflow"}${mode === "duplicate" ? " copy" : ""}`);
     setDescription(workflow?.description ?? "");
     setDefinitionText(JSON.stringify(workflow?.definition ?? starterDefinition, null, 2));
@@ -134,7 +134,7 @@ export default function WorkflowManager({ organizationId, role }: Props) {
         await callWorkflowApi<{ workflow: WorkflowRecord }>(organizationId, "POST", {
           name: name.trim(),
           description: description.trim() || null,
-          trigger_type: "event",
+          trigger_type: editingWorkflow?.trigger_type ?? "event",
           is_enabled: false,
           definition,
         });
