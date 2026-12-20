@@ -1,27 +1,47 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, ChevronDown, Copy, LoaderCircle, Pencil, Plus, RefreshCw, Workflow } from "lucide-react";
+import {
+  AlertCircle, Check, ChevronDown, Copy, LoaderCircle, Plus, RefreshCw,
+  Workflow, X, Pencil, Power, GitBranch, ShieldCheck
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
 
+type StepType = "event.emit" | "approval.request";
+type WorkflowStep = {
+  id: string;
+  type: StepType;
+  event_type?: string;
+  action_type?: string;
+  reason?: string;
+  expires_in_seconds?: number;
+  payload?: Record<string, unknown>;
+};
+type WorkflowDefinition = {
+  trigger: { event_type?: string };
+  steps: WorkflowStep[];
+};
 type WorkflowRecord = {
   id: string;
   organization_id: string;
   name: string;
   description: string | null;
   trigger_type: "event" | "manual";
-  definition: {
-    trigger: Record<string, unknown>;
-    steps: Array<Record<string, unknown>>;
-    [key: string]: unknown;
-  };
+  definition: WorkflowDefinition;
   is_enabled: boolean;
   version: number;
   created_at: string;
   updated_at: string;
 };
-
 type Props = { organizationId: string; role: string };
 type FormMode = "create" | "edit" | "duplicate";
+
+const eventChoices = [
+  { value: "lead.created", label: "A new lead is created" },
+  { value: "lead.review_requested", label: "A lead review is requested" },
+  { value: "lead.processed", label: "A lead is processed" },
+];
+const inputClass = "mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs outline-none focus:border-accent";
+const labelClass = "block text-[11px] font-medium text-ink";
 
 async function callWorkflowApi<T>(
   organizationId: string,
@@ -44,14 +64,16 @@ async function callWorkflowApi<T>(
   return data as T;
 }
 
-const starterDefinition = {
+function newStep(type: StepType): WorkflowStep {
+  const id = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+  return type === "event.emit"
+    ? { id, type, event_type: "lead.review_requested", payload: {} }
+    : { id, type, action_type: "workflow.approval", reason: "Review this workflow action", expires_in_seconds: 86400, payload: {} };
+}
+
+const starterDefinition: WorkflowDefinition = {
   trigger: { event_type: "lead.created" },
-  steps: [{
-    id: "emit-result",
-    type: "event.emit",
-    event_type: "lead.review_requested",
-    payload: {},
-  }],
+  steps: [newStep("event.emit")],
 };
 
 export default function WorkflowManager({ organizationId, role }: Props) {
@@ -65,7 +87,8 @@ export default function WorkflowManager({ organizationId, role }: Props) {
   const [editingWorkflow, setEditingWorkflow] = useState<WorkflowRecord | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [definitionText, setDefinitionText] = useState(JSON.stringify(starterDefinition, null, 2));
+  const [triggerEvent, setTriggerEvent] = useState("lead.created");
+  const [steps, setSteps] = useState<WorkflowStep[]>([]);
   const canManage = role === "owner" || role === "admin";
 
   const load = useCallback(async () => {
@@ -90,32 +113,66 @@ export default function WorkflowManager({ organizationId, role }: Props) {
     setEditingWorkflow(mode === "create" ? null : workflow ?? null);
     setName(mode === "create" ? "" : `${workflow?.name ?? "Workflow"}${mode === "duplicate" ? " copy" : ""}`);
     setDescription(workflow?.description ?? "");
-    setDefinitionText(JSON.stringify(workflow?.definition ?? starterDefinition, null, 2));
+    setTriggerEvent(workflow?.definition?.trigger?.event_type ?? "lead.created");
+    setSteps((workflow?.definition?.steps ?? starterDefinition.steps).map(step => ({ ...step })));
     setShowForm(true);
+  }
+
+  function updateStep(index: number, patch: Partial<WorkflowStep>) {
+    setSteps(current => current.map((step, i) => i === index ? { ...step, ...patch } : step));
+  }
+
+  function changeStepType(index: number, type: StepType) {
+    const replacement = newStep(type);
+    setSteps(current => current.map((step, i) => i === index ? replacement : step));
   }
 
   async function saveWorkflow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
-    let definition: WorkflowRecord["definition"];
-    try {
-      const parsed: unknown = JSON.parse(definitionText);
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        throw new Error("Workflow definition must be a JSON object.");
-      }
-      const candidate = parsed as Record<string, unknown>;
-      if (typeof candidate.trigger !== "object" || candidate.trigger === null || Array.isArray(candidate.trigger)) {
-        throw new Error("Definition must contain a trigger object.");
-      }
-      if (!Array.isArray(candidate.steps)) {
-        throw new Error("Definition must contain a steps array.");
-      }
-      definition = candidate as WorkflowRecord["definition"];
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Workflow definition JSON is invalid.");
+    if (!name.trim() || name.trim().length > 120) {
+      setError("Enter a workflow name between 1 and 120 characters.");
       return;
     }
+    if (!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(triggerEvent)) {
+      setError("Choose a valid event trigger. Use lowercase letters, numbers, dots, underscores or hyphens.");
+      return;
+    }
+    if (steps.length > 25) {
+      setError("A workflow can contain no more than 25 steps.");
+      return;
+    }
+    const seen = new Set<string>();
+    for (const [index, step] of steps.entries()) {
+      if (!step.id || seen.has(step.id)) {
+        setError(`Step ${index + 1} has an invalid or duplicate identifier. Remove and re-add that step.`);
+        return;
+      }
+      seen.add(step.id);
+      if (step.type === "event.emit" && !/^[a-z0-9][a-z0-9._-]{1,119}$/.test(step.event_type ?? "")) {
+        setError(`Enter a valid event name for step ${index + 1}.`);
+        return;
+      }
+      if (step.type === "approval.request" && !(step.action_type ?? "").trim()) {
+        setError(`Enter an approval action for step ${index + 1}.`);
+        return;
+      }
+    }
+
+    const definition: WorkflowDefinition = {
+      trigger: { event_type: triggerEvent },
+      steps: steps.map(step => step.type === "event.emit"
+        ? { id: step.id, type: step.type, event_type: step.event_type, payload: {} }
+        : {
+            id: step.id,
+            type: step.type,
+            action_type: step.action_type?.trim() || "workflow.approval",
+            reason: step.reason?.trim() || "Approval required",
+            expires_in_seconds: Math.min(2592000, Math.max(60, Number(step.expires_in_seconds) || 86400)),
+            payload: {},
+          }),
+    };
 
     setSaving(true);
     try {
@@ -125,22 +182,22 @@ export default function WorkflowManager({ organizationId, role }: Props) {
           expected_version: editingWorkflow.version,
           name: name.trim(),
           description: description.trim() || null,
-          trigger_type: editingWorkflow.trigger_type,
+          trigger_type: "event",
           definition,
           is_enabled: false,
         });
-        setNotice("Workflow updated, version incremented and left disabled for review.");
+        setNotice("Workflow updated and versioned. It is disabled until you review and enable the new version.");
       } else {
         await callWorkflowApi<{ workflow: WorkflowRecord }>(organizationId, "POST", {
           name: name.trim(),
           description: description.trim() || null,
-          trigger_type: editingWorkflow?.trigger_type ?? "event",
+          trigger_type: "event",
           is_enabled: false,
           definition,
         });
         setNotice(formMode === "duplicate"
           ? "Workflow duplicated as a new disabled definition."
-          : "Workflow created as disabled. Review it before enabling.");
+          : "Workflow created as a disabled definition. Review it before enabling.");
       }
       setShowForm(false);
       setEditingWorkflow(null);
@@ -172,60 +229,135 @@ export default function WorkflowManager({ organizationId, role }: Props) {
   }
 
   return (
-    <section className="panel mt-7 p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <p className="eyebrow">Event automation</p>
-          <h2 className="mt-1 font-display text-xl font-semibold">Workflow definitions</h2>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">When a matching business event arrives, Meridian queues the saved workflow definition for controlled execution.</p>
+    <section className="mt-7 space-y-5">
+      <div className="panel p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="eyebrow">Stage 5.2 · Workflow management</p>
+            <h2 className="mt-1 font-display text-xl font-semibold">Business workflows</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Create and manage event-driven workflows for this workspace. New and edited versions stay disabled until deliberately enabled.</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button onClick={() => void load()} disabled={loading || saving} aria-label="Refresh workflows" className="rounded-lg border border-line p-2.5 text-muted hover:bg-canvas disabled:opacity-50"><RefreshCw size={15}/></button>
+            {canManage && <button onClick={() => openForm("create")} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Create workflow</button>}
+          </div>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => void load()} disabled={loading || saving} aria-label="Refresh workflows" className="rounded-lg border border-line p-2.5 text-muted hover:bg-canvas disabled:opacity-50"><RefreshCw size={15}/></button>
-          {canManage && <button onClick={() => openForm("create")} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow<ChevronDown size={13}/></button>}
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-surface-soft p-3"><p className="text-[10px] text-muted">Total workflows</p><p className="mt-1 text-xl font-semibold tabular-nums">{workflows.length}</p></div>
+          <div className="rounded-xl bg-surface-soft p-3"><p className="text-[10px] text-muted">Enabled</p><p className="mt-1 text-xl font-semibold tabular-nums">{workflows.filter(item => item.is_enabled).length}</p></div>
+          <div className="rounded-xl bg-surface-soft p-3"><p className="text-[10px] text-muted">Draft / disabled</p><p className="mt-1 text-xl font-semibold tabular-nums">{workflows.filter(item => !item.is_enabled).length}</p></div>
         </div>
+        {error && <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-[#D8A18D] bg-[#F8E9E1] px-3 py-2.5 text-xs text-[#843E2C]"><AlertCircle size={14} className="mt-0.5 shrink-0"/><span>{error}</span></div>}
+        {notice && <div role="status" className="mt-4 flex items-start gap-2 rounded-lg border border-line bg-surface-soft px-3 py-2.5 text-xs text-ink"><Check size={14} className="mt-0.5 shrink-0"/><span>{notice}</span></div>}
       </div>
 
-      {error && <div role="alert" className="mt-4 rounded-lg border border-[#D8A18D] bg-[#F8E9E1] px-3 py-2.5 text-xs text-[#843E2C]">{error}</div>}
-      {notice && <div role="status" className="mt-4 rounded-lg border border-line bg-surface-soft px-3 py-2.5 text-xs text-ink">{notice}</div>}
-
-      {showForm && canManage && <form onSubmit={saveWorkflow} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4">
-        <div>
-          <p className="text-xs font-semibold">{formMode === "edit" ? "Edit workflow" : formMode === "duplicate" ? "Duplicate workflow" : "Create workflow"}</p>
-          <p className="mt-1 text-[10px] leading-5 text-muted">Definitions are validated by the server. Saved workflows remain disabled until an owner or admin enables them.</p>
-        </div>
-        <label className="text-[11px] font-medium">Workflow name
-          <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Review new leads" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
-        </label>
-        <label className="text-[11px] font-medium">Description
-          <input maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="What should this workflow accomplish?" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
-        </label>
-        <label className="text-[11px] font-medium">Workflow definition (JSON)
-          <textarea required rows={12} spellCheck={false} value={definitionText} onChange={event => setDefinitionText(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-[11px] leading-5"/>
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <button disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-50">{saving?<LoaderCircle className="animate-spin" size={14}/>:<Check size={14}/>}Save disabled workflow</button>
-          <button type="button" onClick={() => { setShowForm(false); setEditingWorkflow(null); }} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button>
-        </div>
-      </form>}
-
-      <div className="mt-5 divide-y divide-line">
-        {loading ? <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted"><LoaderCircle className="animate-spin" size={15}/>Loading workflow definitions…</div>
-        : workflows.length ? workflows.map(workflow => (
-          <article key={workflow.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{workflow.name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] ${workflow.is_enabled ? "bg-[#E4EEE5] text-[#3D6848]" : "bg-surface-soft text-muted"}`}>{workflow.is_enabled ? "Enabled" : "Disabled"}</span></div>
-              <p className="mt-1 text-xs text-muted">{workflow.description || "No description"}</p>
-              <p className="mt-2 text-[10px] text-muted">On <code>{String(workflow.definition?.trigger?.event_type ?? workflow.trigger_type)}</code> → {workflow.definition?.steps?.length ?? 0} step(s) · Version {workflow.version}</p>
+      {showForm && canManage && (
+        <form onSubmit={saveWorkflow} className="panel space-y-5 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="eyebrow">{formMode === "edit" ? "Modify definition" : formMode === "duplicate" ? "Create from existing" : "New automation"}</p>
+              <h3 className="mt-1 font-display text-xl font-semibold">{formMode === "edit" ? "Edit workflow" : formMode === "duplicate" ? "Duplicate workflow" : "Build a workflow"}</h3>
+              <p className="mt-1 text-xs text-muted">Configure the trigger and actions below. No JSON editing required.</p>
             </div>
-            {canManage && <div className="flex flex-wrap gap-2">
-              <button disabled={saving} onClick={() => openForm("edit", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Pencil size={12}/>Edit</button>
-              <button disabled={saving} onClick={() => openForm("duplicate", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Copy size={12}/>Duplicate</button>
-              <button disabled={saving} onClick={() => void toggleWorkflow(workflow)} className="rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50">{workflow.is_enabled ? "Disable" : "Enable"}</button>
-            </div>}
-          </article>
-        )) : <div className="py-10 text-center"><Workflow size={22} className="mx-auto text-muted"/><p className="mt-3 text-xs font-medium">No workflows defined</p><p className="mt-1 text-[11px] text-muted">Create a workflow to react to business events.</p></div>}
+            <button type="button" onClick={() => setShowForm(false)} aria-label="Close workflow editor" className="rounded-lg border border-line p-2 text-muted hover:bg-canvas"><X size={15}/></button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={labelClass}>Workflow name
+              <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. New lead review" className={inputClass}/>
+            </label>
+            <label className={labelClass}>Description
+              <input maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="What outcome should this workflow produce?" className={inputClass}/>
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-line p-4">
+            <div className="flex items-center gap-2"><GitBranch size={15} className="text-accent"/><p className="text-xs font-semibold">1. When should it start?</p></div>
+            <label className={`${labelClass} mt-3`}>Business event
+              <select value={triggerEvent} onChange={event => setTriggerEvent(event.target.value)} className={inputClass}>
+                {eventChoices.map(choice => <option key={choice.value} value={choice.value}>{choice.label} · {choice.value}</option>)}
+              </select>
+            </label>
+            <p className="mt-2 text-[10px] leading-5 text-muted">The trigger is matched against trusted events recorded for this business workspace.</p>
+          </div>
+
+          <div className="rounded-xl border border-line p-4">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+              <div><p className="text-xs font-semibold">2. What should Meridian do?</p><p className="mt-1 text-[10px] text-muted">Actions execute in order. Up to 25 steps per workflow.</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setSteps(current => [...current, newStep("event.emit")])} disabled={steps.length >= 25} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[10px] font-semibold hover:bg-canvas disabled:opacity-40"><Plus size={12}/>Emit event</button>
+                <button type="button" onClick={() => setSteps(current => [...current, newStep("approval.request")])} disabled={steps.length >= 25} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[10px] font-semibold hover:bg-canvas disabled:opacity-40"><Plus size={12}/>Request approval</button>
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {steps.map((step, index) => (
+                <div key={step.id} className="rounded-xl bg-surface-soft p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-canvas text-[10px] font-semibold">{index + 1}</span><p className="text-xs font-semibold">{step.type === "event.emit" ? "Emit a business event" : "Pause for approval"}</p></div>
+                    <button type="button" onClick={() => setSteps(current => current.filter((_, i) => i !== index))} aria-label={`Remove step ${index + 1}`} className="rounded-lg p-2 text-muted hover:bg-canvas"><X size={14}/></button>
+                  </div>
+                  <label className={`${labelClass} mt-3`}>Action type
+                    <select value={step.type} onChange={event => changeStepType(index, event.target.value as StepType)} className={inputClass}>
+                      <option value="event.emit">Emit business event</option>
+                      <option value="approval.request">Request approval</option>
+                    </select>
+                  </label>
+                  {step.type === "event.emit" ? (
+                    <label className={`${labelClass} mt-3`}>Event name
+                      <input required maxLength={120} value={step.event_type ?? ""} onChange={event => updateStep(index, { event_type: event.target.value })} placeholder="e.g. lead.review_requested" className={inputClass}/>
+                    </label>
+                  ) : (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <label className={labelClass}>Approval action
+                        <input required maxLength={120} value={step.action_type ?? ""} onChange={event => updateStep(index, { action_type: event.target.value })} placeholder="workflow.approval" className={inputClass}/>
+                      </label>
+                      <label className={labelClass}>Approval expiry
+                        <select value={String(step.expires_in_seconds ?? 86400)} onChange={event => updateStep(index, { expires_in_seconds: Number(event.target.value) })} className={inputClass}>
+                          <option value="3600">1 hour</option><option value="86400">24 hours</option><option value="259200">3 days</option><option value="604800">7 days</option>
+                        </select>
+                      </label>
+                      <label className={`${labelClass} sm:col-span-2`}>Reason shown to approver
+                        <input maxLength={2000} value={step.reason ?? ""} onChange={event => updateStep(index, { reason: event.target.value })} placeholder="Explain what needs approval" className={inputClass}/>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {!steps.length && <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center"><p className="text-xs font-medium">No actions added</p><p className="mt-1 text-[10px] text-muted">Add an event action or approval step to define what this workflow does.</p></div>}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">
+            <p className="flex items-center gap-2 text-[10px] leading-5 text-muted"><ShieldCheck size={14} className="shrink-0"/>Saved as disabled. Enabling is a separate, deliberate action.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button>
+              <button disabled={saving || !steps.length} className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-50">{saving ? <LoaderCircle className="animate-spin" size={14}/> : <Check size={14}/>}Save workflow</button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      <div className="panel p-5 sm:p-6">
+        <div className="flex items-center justify-between"><div><p className="eyebrow">Workspace library</p><h3 className="mt-1 font-display text-lg font-semibold">Workflow definitions</h3></div><span className="text-[10px] text-muted">{workflows.length} total</span></div>
+        {loading ? <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted"><LoaderCircle className="animate-spin" size={15}/>Loading workflows…</div>
+        : workflows.length ? <div className="mt-4 divide-y divide-line">
+          {workflows.map(workflow => (
+            <article key={workflow.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{workflow.name}</h4><span className={`rounded-full px-2.5 py-1 text-[10px] ${workflow.is_enabled ? "bg-[#E4EEE5] text-[#3D6848]" : "bg-surface-soft text-muted"}`}>{workflow.is_enabled ? "Enabled" : "Disabled"}</span></div>
+                <p className="mt-1 text-xs text-muted">{workflow.description || "No description"}</p>
+                <p className="mt-2 text-[10px] text-muted">Starts on <code>{workflow.definition?.trigger?.event_type ?? workflow.trigger_type}</code> · {workflow.definition?.steps?.length ?? 0} action(s) · Version {workflow.version} · Updated {new Date(workflow.updated_at).toLocaleDateString()}</p>
+              </div>
+              {canManage && <div className="flex flex-wrap gap-2">
+                <button disabled={saving} onClick={() => openForm("edit", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Pencil size={12}/>Edit</button>
+                <button disabled={saving} onClick={() => openForm("duplicate", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Copy size={12}/>Duplicate</button>
+                <button disabled={saving} onClick={() => void toggleWorkflow(workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Power size={12}/>{workflow.is_enabled ? "Disable" : "Enable"}</button>
+              </div>}
+            </article>
+          ))}
+        </div> : <div className="py-12 text-center"><Workflow size={24} className="mx-auto text-muted"/><p className="mt-3 text-xs font-medium">No workflows yet</p><p className="mt-1 text-[11px] text-muted">Create the first workflow to automate a business process.</p>{canManage && <button onClick={() => openForm("create")} className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[11px] font-semibold text-[#FFF8F2]"><Plus size={13}/>Create first workflow</button>}</div>}
+        {!canManage && <p className="mt-4 border-t border-line pt-3 text-[10px] text-muted">Your workspace role is read-only for workflow management. Ask an owner or admin to make changes.</p>}
       </div>
-      {!canManage && <p className="mt-4 border-t border-line pt-3 text-[10px] text-muted">Your workspace role is read-only for workflow management. Ask an owner or admin to make changes.</p>}
     </section>
   );
 }
