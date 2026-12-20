@@ -14,6 +14,9 @@ const checks = [
   ["rejects duplicate workflow step IDs", /stepIds\.has\(raw\.id\)/],
   ["validates merged event-trigger configuration before writing", /const nextTriggerType[\s\S]*?if \(nextTriggerType === "event"[\s\S]*?const \{ data, error \} = await admin[\s\S]*?\.update\(/],
   ["keeps service-role access server-side through injected environment", /serviceRoleKey = env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/],
+  ["validates task action payloads", /raw\.type === "task\.create"[\s\S]*?invalid task priority/.test(source)],
+  ["returns tenant-scoped run history and approvals", /from\("workflow_runs"\)[\s\S]*?from\("approvals"\)/.test(source)],
+  ["routes approval decisions through the guarded database function", /decide_workflow_approval[\s\S]*?p_actor_user_id: userId/.test(source)],
 ];
 for (const [label, pattern] of checks) {
   assert.match(source, pattern, label);
