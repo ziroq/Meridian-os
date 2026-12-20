@@ -7,6 +7,8 @@ const checks = [
   ["worker reads workflow_definition from input_snapshot", /inputSnapshot\.workflow_definition/],
   ["worker does not query mutable workflow_definitions", !source.includes('.from("workflow_definitions")')],
   ["workflow-emitted events carry recursion marker", /_meridian_workflow_origin/],
+  ["worker executes task.create through the idempotent database function", /stepType === "task\.create"[\s\S]*?create_workflow_task_action/.test(source)],
+  ["worker records task identifiers in completed steps", /task_id: taskResult\.task_id/.test(source)],
 ];
 
 const failed = checks.filter(([, test]) => typeof test === "boolean" ? !test : !test.test(source));
