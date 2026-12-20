@@ -309,8 +309,6 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : page==="Workflows" && import.meta.env.VITE_ENABLE_WORKFLOW_UI === "true" && workspace ? (
-            <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
           ) : page==="Workflows" ? (
             <section className="panel mt-7 max-w-3xl p-6">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-soft text-muted"><Workflow size={18}/></div>
