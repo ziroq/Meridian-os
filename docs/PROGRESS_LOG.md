@@ -933,3 +933,16 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Code commit: `17207206a61253cc6a4faae68e6a738abbcd0c60`.
 - Cloudflare started a new preview deployment for this commit. Build/deploy completion and signed-in browser acceptance remain pending.
 - Next: confirm the preview deployment succeeds, then test owner/admin create, edit, duplicate, enable/disable; member/viewer read-only access; and loading, empty, success and error states. Keep the feature disabled in Production. Do not close Stage 5.2 or start Stage 5.3 until these checks pass.
+
+
+### Stage 5.2 — visual workflow builder and consolidated acceptance — 2026-12-20
+
+- Replaced the raw JSON definition textarea in `src/components/WorkflowManager.tsx` with a guided visual builder for workflow name/description, the supported `lead.created` trigger, ordered `event.emit` steps, and `approval.request` steps.
+- Added workflow inventory counts, clearer enabled/disabled state, refresh, responsive workflow cards, action removal/type switching, validation, and explicit save-as-disabled behavior.
+- Create, edit, duplicate, enable and disable continue to use the authenticated, tenant-scoped `workflow-definitions` API. Edit and toggle operations retain optimistic version checks. Editing saves a new disabled version to prevent an unreviewed definition from executing.
+- Only the currently implemented `lead.created` trigger is offered. Other domain events must not be selectable until their publication and dispatch paths are implemented and verified.
+- Removed the duplicate Workflows route branch in `src/App.tsx`; the page now has one feature-flagged manager route and one disabled-state fallback.
+- Added `supabase/tests/assert_workflow_manager_ui.mjs` and wired it into CI. CI now also runs on pushes to `fix/auth-public-entry-google-callback`.
+- The existing hosted production workflow API acceptance remains passed (12 checks), and the live Supabase migration history confirms `stage5_trusted_lead_event_dispatch` and `stage5_2_service_role_scoped_grants` are applied to project `csprkdsiqbgvcuuiezsb`.
+- No Production frontend deployment, branch merge, or PR retargeting was performed. The workflow UI remains Preview-only.
+- **Remaining Stage 5.2 gate:** run the automated checks on this latest commit, then complete signed-in Preview browser acceptance for owner/admin create/edit/duplicate/enable/disable, member/viewer read-only access, and loading/empty/error/success states. Stage 5.3 remains blocked until those checks pass.
