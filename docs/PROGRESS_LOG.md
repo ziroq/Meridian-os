@@ -1,10 +1,10 @@
 # Meridian Engineering Progress Log
 
-**Last verified:** 2026-12-19  
+**Last verified:** 2026-12-20  
 **Repository:** `ziroq/Meridian-os`  
 **Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
 **Current roadmap stage:** Stage 5 — Event & Workflow Foundation  
-**Current milestone:** Stage 5.2 — Workflow definition management (local real-auth integration passed; production authenticated acceptance pending)
+**Current milestone:** Stage 5.2 — Workflow definition management (production API acceptance passed; UI browser acceptance pending)
 
 This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
 
@@ -857,3 +857,17 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Branch CI run [50591127939](https://github.com/ziroq/Meridian-os/actions/runs/50591127939) also completed **success**: build/security/API type-check/runtime tests/frontend build all passed, and isolated real-Auth integration passed.
 - Stage 5.2 production API authentication/authorization acceptance is now **passed**. This does not yet certify the gated browser workflow UI or complete Stage 5.2 end-to-end UI acceptance. `VITE_ENABLE_WORKFLOW_UI` remains OFF; no frontend deployment, merge, or PR was performed.
 - **Next:** validate the gated WorkflowManager against the hosted API through a real signed-in browser session, including `functions.invoke` URL/query handling, owner/admin create and enable/disable, member/viewer read-only behavior, loading/error/empty states. Only after this browser QA passes should the feature flag be considered for a separately authorized frontend deployment. Then continue Stage 5.2 remaining definition-management requirements; do not jump to Stage 5.3 yet.
+
+
+## 12. Stage 5.2 UI management expansion — 2026-12-20
+
+- Updated `src/components/WorkflowManager.tsx` on branch `recovery/schema-baseline-reconstruction`.
+- Added full JSON definition editing, version-checked PATCH updates, duplication through a new POST, and explicit enable/disable controls.
+- Editing an existing workflow saves it disabled and increments its version, requiring a deliberate review before re-enabling.
+- Create and duplicate operations also save disabled. The server remains responsible for validating the definition, supported step types, role permissions, tenant scope and version.
+- Commit: `3a2e9341daeeb5d0e74a0c8ee1fc23451f5cebb5`.
+- GitHub CI run `50593256593` was triggered on this commit; build and isolated Auth integration jobs were in progress at log update time. Do not mark this UI change verified until both pass.
+- Netlify project `meridianos` currently has two recent production deploys skipped because account credit usage was exceeded. The last published production deploy remains ready, but it does not contain this branch's UI change.
+- Attempted to configure `VITE_ENABLE_WORKFLOW_UI=true` for branch deploy context; Netlify returned HTTP 403, so no environment change was made.
+- Connected browser access is unavailable in this session. No preview deployment or browser acceptance has occurred. Production feature flag remains unchanged/off; no merge, PR or production deployment was performed.
+- Next: confirm GitHub CI; restore Netlify build/deploy capacity or use an available non-production preview route; then perform signed-in browser checks for owner/admin create/edit/duplicate/enable/disable and member/viewer read-only behavior. Only after UI acceptance should Stage 5.2 be closed.
