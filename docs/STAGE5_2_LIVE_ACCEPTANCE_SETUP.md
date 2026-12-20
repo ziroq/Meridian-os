@@ -112,8 +112,19 @@ The runner creates five uniquely named temporary Auth users (owner, admin, membe
 
 ### One-time setup
 
-1. Create a dedicated workspace in Meridian named `Meridian QA Sandbox`. Do not use a customer workspace.
-2. Retrieve that workspace's organization UUID using the read-only SQL query in Part B above. Keep the UUID available for the workflow input.
+**Use this automated route instead of Parts A and C above.** The production runner creates and removes its own temporary Auth identities and memberships. You do not need to create four test accounts or run the local Deno script.
+
+1. In Meridian, create a dedicated workspace named `Meridian QA Sandbox`. Do not use a customer workspace. If you already have a workspace named `Meridian test`, use it only if you confirm it is reserved for QA and contains no real customer data.
+2. In Supabase Dashboard → SQL Editor, retrieve the workspace UUID with this read-only query:
+
+```sql
+select id, name
+from public.organizations
+where name in ('Meridian QA Sandbox', 'Meridian test')
+order by created_at desc;
+```
+
+3. Keep the UUID of the confirmed QA-only workspace for the workflow input. Do not use a production/customer workspace.
 3. In GitHub, open the Meridian repository → **Settings → Secrets and variables → Actions → New repository secret**. Add:
    - `MERIDIAN_SUPABASE_URL` — the production Supabase project URL.
    - `MERIDIAN_SUPABASE_ANON_KEY` — the project's publishable/anon key.
