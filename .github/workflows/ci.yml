@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, recovery/schema-baseline-reconstruction]
+    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,6 +27,9 @@ jobs:
 
       - name: Workflow API security contract
         run: node supabase/tests/assert_workflow_definitions_api.mjs
+
+      - name: Workflow manager UI contract
+        run: node supabase/tests/assert_workflow_manager_ui.mjs
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
