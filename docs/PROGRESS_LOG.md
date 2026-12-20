@@ -817,3 +817,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - No production data or settings were changed. No production acceptance run, merge, pull request, or frontend deployment occurred.
 - **Human prerequisite:** confirm that `Meridian test` is exclusively a QA workspace with no real customer data, or create `Meridian QA Sandbox` in the app. Then add the three repository Actions secrets (`MERIDIAN_SUPABASE_URL`, `MERIDIAN_SUPABASE_ANON_KEY`, `MERIDIAN_SUPABASE_SERVICE_ROLE_KEY`) and provide the QA organization UUID as the manual workflow input. Never share the service-role key in chat.
 - **Next engineering gate:** after the human setup is complete, run the manual production acceptance workflow and inspect all PASS results and cleanup. Keep `VITE_ENABLE_WORKFLOW_UI` OFF until it passes.
+
+
+### Stage 5.2 — production acceptance dispatch workflow visibility diagnosis — 2026-12-20
+
+- Verified that `.github/workflows/stage5-2-production-acceptance.yml` exists on `recovery/schema-baseline-reconstruction` (blob SHA `5df8ee59c8e5f1df32eebe4bd3dcc95238a4634a`).
+- Verified that the same path returns GitHub 404 on the repository default branch `main`. The workflow therefore is not present on the default branch and is not available for manual dispatch from the Actions UI.
+- This is a branch-placement issue, not a missing workflow file on the recovery branch. GitHub's `workflow_dispatch` requires the workflow definition to exist on the default branch; the run can then target the recovery branch.
+- No branch merge, default-branch write, production request, production data mutation, or deployment was performed during this verification.
+- **Next gate:** obtain explicit authorization to add this workflow definition to `main` (without merging the rest of the recovery branch), then dispatch it against `recovery/schema-baseline-reconstruction` using the confirmed QA organization and configured repository secrets.
