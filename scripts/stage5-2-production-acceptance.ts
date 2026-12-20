@@ -88,16 +88,22 @@ try {
     name: `Stage 5.2 production QA ${suffix}`, description: "Temporary disabled acceptance workflow.",
     trigger_type: "event", is_enabled: false, definition,
   });
+  // Register any returned ID for cleanup before asserting the response contract.
+  if (typeof result.data.workflow?.id === "string") {
+    createdWorkflowIds.push(result.data.workflow.id);
+  }
   assert(result.status === 201 && typeof result.data.workflow?.id === "string", `owner can create workflow (HTTP ${result.status})`);
   const workflowId = String(result.data.workflow.id);
-  createdWorkflowIds.push(workflowId);
   assert(result.data.workflow.is_enabled === false && result.data.workflow.version === 1, "created workflow is disabled at version 1");
 
   result = await request("admin", "POST", {
     name: `Stage 5.2 admin QA ${suffix}`, trigger_type: "event", is_enabled: false, definition,
   });
+  // Register any returned ID for cleanup before asserting the response contract.
+  if (typeof result.data.workflow?.id === "string") {
+    createdWorkflowIds.push(result.data.workflow.id);
+  }
   assert(result.status === 201 && typeof result.data.workflow?.id === "string", `admin can create workflow (HTTP ${result.status})`);
-  createdWorkflowIds.push(String(result.data.workflow.id));
 
   result = await request("member", "GET");
   assert(result.status === 200 && result.data.workflows.some((w: any) => w.id === workflowId), "member can read workflows in own organization");
