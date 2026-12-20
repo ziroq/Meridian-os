@@ -807,3 +807,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Added Deno type-check for the runner to normal CI and documented one-time secret/QA-organization setup and execution in `docs/STAGE5_2_LIVE_ACCEPTANCE_SETUP.md`.
 - **Not yet executed:** no production QA organization ID or GitHub Actions secrets have been configured in this session. No production users, memberships, workflows, schema, or settings were changed. No frontend deployment, merge, or PR.
 - **Next gate:** configure the dedicated QA organization and the three repository secrets, then manually run the production acceptance workflow on this branch. Keep `VITE_ENABLE_WORKFLOW_UI` OFF until it passes.
+
+
+### Stage 5.2 — CI green; production QA setup is the remaining gate — 2026-12-20
+
+- GitHub Actions run [50536764544](https://github.com/ziroq/Meridian-os/actions/runs/50536764544) completed successfully. The build job passed all checks, including workflow API security contract, Deno type-checks, runtime tests, production acceptance runner type-check, and frontend typecheck/build. The isolated local Supabase Auth integration job also passed.
+- Read-only inspection of production organizations found no workspace named `Meridian QA Sandbox`. An existing `Meridian test` organization has one owner membership and no other members; its name alone is not sufficient evidence that it is reserved for QA.
+- Updated `docs/STAGE5_2_LIVE_ACCEPTANCE_SETUP.md` to clarify that the automated production runner creates and cleans up its own temporary identities and memberships. The user does not need to create four test accounts or run the older local script for this route.
+- No production data or settings were changed. No production acceptance run, merge, pull request, or frontend deployment occurred.
+- **Human prerequisite:** confirm that `Meridian test` is exclusively a QA workspace with no real customer data, or create `Meridian QA Sandbox` in the app. Then add the three repository Actions secrets (`MERIDIAN_SUPABASE_URL`, `MERIDIAN_SUPABASE_ANON_KEY`, `MERIDIAN_SUPABASE_SERVICE_ROLE_KEY`) and provide the QA organization UUID as the manual workflow input. Never share the service-role key in chat.
+- **Next engineering gate:** after the human setup is complete, run the manual production acceptance workflow and inspect all PASS results and cleanup. Keep `VITE_ENABLE_WORKFLOW_UI` OFF until it passes.
