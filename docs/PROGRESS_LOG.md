@@ -946,3 +946,12 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - The existing hosted production workflow API acceptance remains passed (12 checks), and the live Supabase migration history confirms `stage5_trusted_lead_event_dispatch` and `stage5_2_service_role_scoped_grants` are applied to project `csprkdsiqbgvcuuiezsb`.
 - No Production frontend deployment, branch merge, or PR retargeting was performed. The workflow UI remains Preview-only.
 - **Remaining Stage 5.2 gate:** run the automated checks on this latest commit, then complete signed-in Preview browser acceptance for owner/admin create/edit/duplicate/enable/disable, member/viewer read-only access, and loading/empty/error/success states. Stage 5.3 remains blocked until those checks pass.
+
+
+### Stage 5.2 — visual builder Preview deployment and CI verification — 2026-12-20
+
+- Latest implementation commit: `94a2f97221e81a901ccfeb8b4eba9757ee61d642`.
+- Cloudflare Pages Preview deployment `b9a77841` completed successfully. The deployment build ran `tsc --noEmit && vite build`, transformed 1,623 modules, and published successfully at https://b9a77841.meridian-preview-ea9.pages.dev.
+- GitHub Actions run [50631684355](https://github.com/ziroq/Meridian-os/actions/runs/50631684355): the build job passed, including the new WorkflowManager UI contract test, workflow API security contract, 12 runtime API tests, Deno checks, TypeScript check and Vite production build. The isolated local Supabase Auth integration log reports PASS for owner/admin/member/viewer/non-member and version-conflict checks; final job completion was still pending at the last status read.
+- Read-only Cloudflare inspection found `VITE_ENABLE_WORKFLOW_UI=true` in the Production environment configuration. The current `main` branch does not contain the WorkflowManager import/component, and Production auto-deployments remain disabled, so the new Stage 5.2 UI has not been deployed to Production. No Production configuration or deployment was changed. Before any future Production deployment, review and explicitly set the intended flag value.
+- **Still open:** authenticated browser acceptance of the new Preview UI. Browser control is not available from this originating chat context, so this final UI check must be performed from the signed-in Preview session. Stage 5.2 remains open until that check passes.
