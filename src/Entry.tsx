@@ -160,7 +160,7 @@ function PublicExperience({
             <div className="space-y-1">
               {navigation.filter(item => item.group === group).map(item => {
                 const Icon = item.icon;
-                return <button key={item.label} onClick={() => { setPage(item.label); setMobileNav(false); }} className={"nav-item " + (page === item.label ? "nav-item-active" : "")}><Icon size={16}/><span>{item.label}</span></button>;
+                return <button key={item.label} onClick={() => { setMobileNav(false); if (item.label === "Workflows") { onSignIn(); return; } setPage(item.label); }} className={"nav-item " + (page === item.label ? "nav-item-active" : "")}><Icon size={16}/><span>{item.label}</span></button>;
               })}
             </div>
           </div>
