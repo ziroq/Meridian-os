@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, ChevronDown, LoaderCircle, Plus, RefreshCw, Workflow } from "lucide-react";
+import { Check, ChevronDown, Copy, LoaderCircle, Pencil, Plus, RefreshCw, Workflow } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type WorkflowRecord = {
@@ -10,8 +10,9 @@ type WorkflowRecord = {
   description: string | null;
   trigger_type: "event" | "manual";
   definition: {
-    trigger: { event_type?: string };
+    trigger: Record<string, unknown>;
     steps: Array<Record<string, unknown>>;
+    [key: string]: unknown;
   };
   is_enabled: boolean;
   version: number;
@@ -19,10 +20,8 @@ type WorkflowRecord = {
   updated_at: string;
 };
 
-type Props = {
-  organizationId: string;
-  role: string;
-};
+type Props = { organizationId: string; role: string };
+type FormMode = "create" | "edit" | "duplicate";
 
 async function callWorkflowApi<T>(
   organizationId: string,
@@ -45,6 +44,16 @@ async function callWorkflowApi<T>(
   return data as T;
 }
 
+const starterDefinition = {
+  trigger: { event_type: "lead.created" },
+  steps: [{
+    id: "emit-result",
+    type: "event.emit",
+    event_type: "lead.review_requested",
+    payload: {},
+  }],
+};
+
 export default function WorkflowManager({ organizationId, role }: Props) {
   const [workflows, setWorkflows] = useState<WorkflowRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,11 +61,11 @@ export default function WorkflowManager({ organizationId, role }: Props) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [formMode, setFormMode] = useState<FormMode>("create");
+  const [editingWorkflow, setEditingWorkflow] = useState<WorkflowRecord | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [triggerEvent, setTriggerEvent] = useState("lead.created");
-  const [outputEvent, setOutputEvent] = useState("lead.review_requested");
-  const [payloadText, setPayloadText] = useState("{}");
+  const [definitionText, setDefinitionText] = useState(JSON.stringify(starterDefinition, null, 2));
   const canManage = role === "owner" || role === "admin";
 
   const load = useCallback(async () => {
@@ -74,46 +83,70 @@ export default function WorkflowManager({ organizationId, role }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function createWorkflow(event: FormEvent<HTMLFormElement>) {
+  function openForm(mode: FormMode, workflow?: WorkflowRecord) {
+    setError("");
+    setNotice("");
+    setFormMode(mode);
+    setEditingWorkflow(mode === "edit" ? workflow ?? null : null);
+    setName(mode === "create" ? "" : `${workflow?.name ?? "Workflow"}${mode === "duplicate" ? " copy" : ""}`);
+    setDescription(workflow?.description ?? "");
+    setDefinitionText(JSON.stringify(workflow?.definition ?? starterDefinition, null, 2));
+    setShowForm(true);
+  }
+
+  async function saveWorkflow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setNotice("");
-    let payload: Record<string, unknown>;
+    let definition: WorkflowRecord["definition"];
     try {
-      const parsed: unknown = JSON.parse(payloadText);
+      const parsed: unknown = JSON.parse(definitionText);
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        throw new Error("Payload must be a JSON object.");
+        throw new Error("Workflow definition must be a JSON object.");
       }
-      payload = parsed as Record<string, unknown>;
+      const candidate = parsed as Record<string, unknown>;
+      if (typeof candidate.trigger !== "object" || candidate.trigger === null || Array.isArray(candidate.trigger)) {
+        throw new Error("Definition must contain a trigger object.");
+      }
+      if (!Array.isArray(candidate.steps)) {
+        throw new Error("Definition must contain a steps array.");
+      }
+      definition = candidate as WorkflowRecord["definition"];
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Payload JSON is invalid.");
+      setError(err instanceof Error ? err.message : "Workflow definition JSON is invalid.");
       return;
     }
+
     setSaving(true);
     try {
-      await callWorkflowApi<{ workflow: WorkflowRecord }>(organizationId, "POST", {
-        name: name.trim(),
-        description: description.trim() || null,
-        trigger_type: "event",
-        is_enabled: false,
-        definition: {
-          trigger: { event_type: triggerEvent.trim() },
-          steps: [{
-            id: "emit-result",
-            type: "event.emit",
-            event_type: outputEvent.trim(),
-            payload,
-          }],
-        },
-      });
-      setName("");
-      setDescription("");
-      setPayloadText("{}");
+      if (formMode === "edit" && editingWorkflow) {
+        await callWorkflowApi<{ workflow: WorkflowRecord }>(organizationId, "PATCH", {
+          id: editingWorkflow.id,
+          expected_version: editingWorkflow.version,
+          name: name.trim(),
+          description: description.trim() || null,
+          trigger_type: editingWorkflow.trigger_type,
+          definition,
+          is_enabled: false,
+        });
+        setNotice("Workflow updated, version incremented and left disabled for review.");
+      } else {
+        await callWorkflowApi<{ workflow: WorkflowRecord }>(organizationId, "POST", {
+          name: name.trim(),
+          description: description.trim() || null,
+          trigger_type: "event",
+          is_enabled: false,
+          definition,
+        });
+        setNotice(formMode === "duplicate"
+          ? "Workflow duplicated as a new disabled definition."
+          : "Workflow created as disabled. Review it before enabling.");
+      }
       setShowForm(false);
-      setNotice("Workflow saved as disabled. Review it before enabling.");
+      setEditingWorkflow(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create workflow.");
+      setError(err instanceof Error ? err.message : "Could not save workflow.");
     } finally {
       setSaving(false);
     }
@@ -148,32 +181,30 @@ export default function WorkflowManager({ organizationId, role }: Props) {
         </div>
         <div className="flex gap-2">
           <button onClick={() => void load()} disabled={loading || saving} aria-label="Refresh workflows" className="rounded-lg border border-line p-2.5 text-muted hover:bg-canvas disabled:opacity-50"><RefreshCw size={15}/></button>
-          {canManage && <button onClick={() => setShowForm(value => !value)} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow<ChevronDown size={13}/></button>}
+          {canManage && <button onClick={() => openForm("create")} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow<ChevronDown size={13}/></button>}
         </div>
       </div>
 
       {error && <div role="alert" className="mt-4 rounded-lg border border-[#D8A18D] bg-[#F8E9E1] px-3 py-2.5 text-xs text-[#843E2C]">{error}</div>}
       {notice && <div role="status" className="mt-4 rounded-lg border border-line bg-surface-soft px-3 py-2.5 text-xs text-ink">{notice}</div>}
 
-      {showForm && canManage && <form onSubmit={createWorkflow} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2">
+      {showForm && canManage && <form onSubmit={saveWorkflow} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4">
+        <div>
+          <p className="text-xs font-semibold">{formMode === "edit" ? "Edit workflow" : formMode === "duplicate" ? "Duplicate workflow" : "Create workflow"}</p>
+          <p className="mt-1 text-[10px] leading-5 text-muted">Definitions are validated by the server. Saved workflows remain disabled until an owner or admin enables them.</p>
+        </div>
         <label className="text-[11px] font-medium">Workflow name
           <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Review new leads" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
         </label>
-        <label className="text-[11px] font-medium">Trigger event
-          <input required pattern="[a-z0-9][a-z0-9._-]{1,119}" value={triggerEvent} onChange={event => setTriggerEvent(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
-        </label>
-        <label className="text-[11px] font-medium sm:col-span-2">Description
+        <label className="text-[11px] font-medium">Description
           <input maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="What should this workflow accomplish?" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
         </label>
-        <label className="text-[11px] font-medium">Emitted event
-          <input required pattern="[a-z0-9][a-z0-9._-]{1,119}" value={outputEvent} onChange={event => setOutputEvent(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/>
+        <label className="text-[11px] font-medium">Workflow definition (JSON)
+          <textarea required rows={12} spellCheck={false} value={definitionText} onChange={event => setDefinitionText(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-[11px] leading-5"/>
         </label>
-        <label className="text-[11px] font-medium">Event payload (JSON object)
-          <textarea rows={3} value={payloadText} onChange={event => setPayloadText(event.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-xs"/>
-        </label>
-        <div className="flex gap-2 sm:col-span-2">
+        <div className="flex flex-wrap gap-2">
           <button disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-50">{saving?<LoaderCircle className="animate-spin" size={14}/>:<Check size={14}/>}Save disabled workflow</button>
-          <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button>
+          <button type="button" onClick={() => { setShowForm(false); setEditingWorkflow(null); }} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button>
         </div>
       </form>}
 
@@ -184,9 +215,13 @@ export default function WorkflowManager({ organizationId, role }: Props) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{workflow.name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] ${workflow.is_enabled ? "bg-[#E4EEE5] text-[#3D6848]" : "bg-surface-soft text-muted"}`}>{workflow.is_enabled ? "Enabled" : "Disabled"}</span></div>
               <p className="mt-1 text-xs text-muted">{workflow.description || "No description"}</p>
-              <p className="mt-2 text-[10px] text-muted">On <code>{workflow.definition?.trigger?.event_type ?? workflow.trigger_type}</code> → {workflow.definition?.steps?.length ?? 0} step(s) · Version {workflow.version}</p>
+              <p className="mt-2 text-[10px] text-muted">On <code>{String(workflow.definition?.trigger?.event_type ?? workflow.trigger_type)}</code> → {workflow.definition?.steps?.length ?? 0} step(s) · Version {workflow.version}</p>
             </div>
-            {canManage && <button disabled={saving} onClick={() => void toggleWorkflow(workflow)} className="rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50">{workflow.is_enabled ? "Disable" : "Enable"}</button>}
+            {canManage && <div className="flex flex-wrap gap-2">
+              <button disabled={saving} onClick={() => openForm("edit", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Pencil size={12}/>Edit</button>
+              <button disabled={saving} onClick={() => openForm("duplicate", workflow)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50"><Copy size={12}/>Duplicate</button>
+              <button disabled={saving} onClick={() => void toggleWorkflow(workflow)} className="rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-50">{workflow.is_enabled ? "Disable" : "Enable"}</button>
+            </div>}
           </article>
         )) : <div className="py-10 text-center"><Workflow size={22} className="mx-auto text-muted"/><p className="mt-3 text-xs font-medium">No workflows defined</p><p className="mt-1 text-[11px] text-muted">Create a workflow to react to business events.</p></div>}
       </div>
