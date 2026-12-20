@@ -50,9 +50,9 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Atomic domain-event publication from business operations
 - [ ] Event-to-workflow matching and idempotent job enqueueing
 - [ ] Trigger condition evaluation and workflow version snapshotting
-- [ ] Typed business action registry (start with task creation/assignment)
-- [ ] Approval permissions and complete rejection/expiry/resume tests
-- [ ] Workflow/queue/approval monitoring UI
+- [ ] Complete typed business action registry (first production action `task.create` is implemented; remaining business actions are not)
+- [ ] Full approval rejection/expiry/resume acceptance suite (owner/admin enforcement and approve/reject/expiry paths are implemented; full automated end-to-end coverage remains)
+- [x] Workflow run history, approval inbox and queue/failure monitoring surfaces in the Workflows panel
 - [ ] End-to-end tenant-safe workflow and failure-recovery tests
 - [ ] Reconcile live migration history with checked-in migration baseline
 
@@ -62,7 +62,9 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [x] Version-checked updates and safe disabled-by-default create/edit/duplicate flows
 - [x] Workspace Workflows route behind the Preview-only feature flag
 - [x] Visual trigger-and-action builder for the currently supported lead-created event
-- [x] Event-emission and approval-request step configuration
+- [x] Event-emission, approval-request and idempotent task-creation step configuration
+- [x] Tenant-scoped workflow run history, approval inbox and queue health panel
+- [x] Owner/admin approval decisions with atomic resume enqueue, rejection and expiry handling
 - [x] Automated UI-contract checks added to CI
 - [ ] Signed-in browser acceptance for owner/admin and member/viewer roles
 - [ ] Verify real create/edit/duplicate/enable/disable flows and UI loading/empty/error states in Preview
@@ -106,6 +108,6 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 ## Current release boundary
 The frontend currently supports authentication, workspace creation, customer records and basic invoice recording/visibility, dashboard summaries and audit activity. Navigation for other engines is not proof those workflows are live.
 
-The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker currently supports health checks, workflow execution/resume, event emission and approval requests; it is not yet a general business action engine.
+The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker supports health checks, workflow execution/resume, event emission, approval requests and idempotent task creation. The action registry is still intentionally narrow; additional business actions and broader event contracts remain future work.
 
-**Current work:** Stage 5.2 — workflow definition management. The authenticated API acceptance has passed and the workspace now has a visual trigger-and-action builder behind the Preview-only feature flag. Automated UI contract checks are in CI. Signed-in browser acceptance remains the final Stage 5.2 gate; do not begin Stage 5.3 until that acceptance passes. See [the engineering progress log](PROGRESS_LOG.md) for evidence and remaining checks.
+**Current work:** Stage 5.2 — operational workflow slice. The builder now supports `lead.created`, event emission, approval gates and idempotent task creation. The panel includes run history, approval decisions and queue/failure monitoring. Both Edge Functions and the additive database migrations are deployed to the connected Supabase project; Preview frontend build and signed-in browser acceptance remain release gates. Migration-history reconciliation and full end-to-end failure/isolation coverage also remain open. Do not begin Stage 5.3 until these gates pass. See [the engineering progress log](PROGRESS_LOG.md) and [migration reconciliation](MIGRATION_RECONCILIATION.md).
