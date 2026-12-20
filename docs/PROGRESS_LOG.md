@@ -922,3 +922,14 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - No Supabase Auth provider, URL allowlist, SMTP, or email-template settings were changed by this repair.
 
 Do not merge to main or replace production until the Supabase redirect/template/provider checks and browser acceptance tests pass.
+
+
+## 14. Stage 5.2 workflow UI route — 2026-12-20
+
+- Confirmed the Stage 5.2 production API acceptance suite and CI had passed in the prior verification record; the remaining gate was signed-in browser acceptance of the WorkflowManager.
+- Found that `WorkflowManager` was imported by `src/App.tsx` but never rendered when the user selected **Workflows**. The navigation therefore still showed the generic foundation placeholder.
+- Connected the Workflows page to `WorkflowManager`, passing the active workspace ID and role. The route is gated by `VITE_ENABLE_WORKFLOW_UI === "true"`.
+- Set `VITE_ENABLE_WORKFLOW_UI=true` in Cloudflare Pages **Preview only**. Production feature configuration was not changed; production auto-deployments remain disabled.
+- Code commit: `17207206a61253cc6a4faae68e6a738abbcd0c60`.
+- Cloudflare started a new preview deployment for this commit. Build/deploy completion and signed-in browser acceptance remain pending.
+- Next: confirm the preview deployment succeeds, then test owner/admin create, edit, duplicate, enable/disable; member/viewer read-only access; and loading, empty, success and error states. Keep the feature disabled in Production. Do not close Stage 5.2 or start Stage 5.3 until these checks pass.
