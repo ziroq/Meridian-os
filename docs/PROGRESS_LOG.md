@@ -871,3 +871,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Attempted to configure `VITE_ENABLE_WORKFLOW_UI=true` for branch deploy context; Netlify returned HTTP 403, so no environment change was made.
 - Connected browser access is unavailable in this session. No preview deployment or browser acceptance has occurred. Production feature flag remains unchanged/off; no merge, PR or production deployment was performed.
 - Next: confirm GitHub CI; restore Netlify build/deploy capacity or use an available non-production preview route; then perform signed-in browser checks for owner/admin create/edit/duplicate/enable/disable and member/viewer read-only behavior. Only after UI acceptance should Stage 5.2 be closed.
+
+
+## 13. Stage 5.2 preview preparation — 2026-12-20
+
+- Rechecked GitHub CI for UI expansion commit `3a2e9341daeeb5d0e74a0c8ee1fc23451f5cebb5`: run [50593256593](https://github.com/ziroq/Meridian-os/actions/runs/50593256593) completed **success**. This confirms the existing CI checks passed; it is not browser acceptance.
+- Reviewed the current WorkflowManager source and corrected a duplication defect: duplicating a manual workflow now preserves its `trigger_type` instead of forcing it to `event`. The duplicated definition remains disabled pending review.
+- Configured Cloudflare Pages preview-only environment variables from the existing Netlify site configuration: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. No service-role key or worker secret was copied.
+- Cloudflare Pages project: `meridian-preview` / `5b0203f8-8242-4386-8ec3-da759da75928`, linked to `ziroq/Meridian-os`. Build command `npm run build`, output `dist`. Preview branch allowlist is only `recovery/schema-baseline-reconstruction`; production auto-deployments are disabled. The earlier ad-hoc deployment from `main` remains historical and is not the recovery-branch UI preview.
+- The preview environment config is saved, but the recovery-branch preview deployment and signed-in browser acceptance are **not yet verified**. Do not enable `VITE_ENABLE_WORKFLOW_UI` on production or merge the recovery branch.
+- Next: verify the new branch commit CI, confirm Cloudflare generated a preview deployment for the recovery branch, then inspect the preview and complete role-based browser acceptance. Stage 5.2 remains open until those checks pass.
