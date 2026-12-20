@@ -31,10 +31,11 @@ The connected Supabase project reported these applied versions:
 | 20261220063759 | stage5_2_service_role_scoped_grants |
 | 20261220145740 | stage5_2_operational_actions_and_approval_decisions |
 | 20261220150045 | stage5_2_include_customer_on_lead_event |
+| 20261220150343 | stage5_2_expire_pending_approvals |
 
 ## Repository state
 
-The branch migration directory contained four older migration files at the start of this work. Two new additive Stage 5.2 migrations have now been committed, bringing the checked-in directory to six migration files. Several checked-in migration filenames/timestamps also differ from their live history version names. The original foundation and worker migrations are not all represented as replayable files on this branch.
+The branch migration directory contained four older migration files at the start of this work. Two new additive Stage 5.2 migrations have now been committed, bringing the checked-in directory to seven migration files. Several checked-in migration filenames/timestamps also differ from their live history version names. The original foundation and worker migrations are not all represented as replayable files on this branch.
 
 ## Why no synthetic baseline was applied
 
