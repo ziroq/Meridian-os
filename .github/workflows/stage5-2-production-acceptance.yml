@@ -1,0 +1,43 @@
+name: Stage 5.2 Production Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      qa_organization_id:
+        description: "UUID of the dedicated Meridian QA organization (never a customer organization)"
+        required: true
+        type: string
+      confirmation:
+        description: "Type RUN_STAGE_5_2_PRODUCTION_ACCEPTANCE to authorize the guarded QA run"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  production-acceptance:
+    name: Authenticated production API acceptance
+    if: ${{ inputs.confirmation == 'RUN_STAGE_5_2_PRODUCTION_ACCEPTANCE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check acceptance runner
+        run: deno check scripts/stage5-2-production-acceptance.ts
+
+      - name: Run guarded production acceptance tests
+        env:
+          SUPABASE_URL: ${{ secrets.MERIDIAN_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.MERIDIAN_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MERIDIAN_SUPABASE_SERVICE_ROLE_KEY }}
+          MERIDIAN_QA_ORGANIZATION_ID: ${{ inputs.qa_organization_id }}
+          MERIDIAN_PRODUCTION_ACCEPTANCE_CONFIRM: ${{ inputs.confirmation }}
+        run: deno run --allow-env --allow-net scripts/stage5-2-production-acceptance.ts
