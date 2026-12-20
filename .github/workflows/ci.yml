@@ -31,6 +31,9 @@ jobs:
       - name: Workflow manager UI contract
         run: node supabase/tests/assert_workflow_manager_ui.mjs
 
+      - name: Workflow worker contract
+        run: node supabase/tests/assert_worker_snapshot.mjs
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
