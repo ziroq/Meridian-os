@@ -826,3 +826,12 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - This is a branch-placement issue, not a missing workflow file on the recovery branch. GitHub's `workflow_dispatch` requires the workflow definition to exist on the default branch; the run can then target the recovery branch.
 - No branch merge, default-branch write, production request, production data mutation, or deployment was performed during this verification.
 - **Next gate:** obtain explicit authorization to add this workflow definition to `main` (without merging the rest of the recovery branch), then dispatch it against `recovery/schema-baseline-reconstruction` using the confirmed QA organization and configured repository secrets.
+
+
+### Stage 5.2 — manual acceptance workflow made dispatchable — 2026-12-20
+
+- Following explicit user authorization, copied only `.github/workflows/stage5-2-production-acceptance.yml` from `recovery/schema-baseline-reconstruction` to `main` in commit `ffa1fa306f01e60636a423614d49bbdb314b4454`.
+- Verified the file now exists on both branches and the contents/blob SHA match (`5df8ee59c8e5f1df32eebe4bd3dcc95238a4634a`).
+- Verified the workflow is manual-only (`workflow_dispatch`); it has no push or pull-request trigger and contains no deployment command. This change adds a GitHub Actions entrypoint only; it does not change application source, database schema/data, Netlify configuration, or deployed app assets.
+- The workflow is now eligible to appear in GitHub Actions. It must be dispatched with the recovery branch selected, the confirmed QA organization UUID, and the exact confirmation phrase. Secrets remain in GitHub Actions and are not readable through the connected GitHub interface.
+- No production acceptance run has been started yet. Stage 5.2 remains pending production authenticated acceptance and cleanup verification; workflow UI feature flag remains OFF.
