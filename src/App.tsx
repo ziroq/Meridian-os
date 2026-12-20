@@ -60,7 +60,10 @@ function dateLabel(value: string | null) {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
+  const [showAuth, setShowAuth] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -98,7 +101,10 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
 
@@ -152,13 +158,65 @@ export default function App() {
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); if (!supabase) return;
     setAuthBusy(true); setError(""); setMessage("");
-    const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (authMode === "signup") {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: window.location.origin }
+      });
+      setAuthBusy(false);
+      if (signUpError) setError(signUpError.message);
+      else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setAuthMode("signin");
+        setMessage("An account may already exist with this email. Sign in instead, or reset your password.");
+      } else if (!data.session) {
+        setMessage("Confirmation email requested. Open its link to return directly to Meridian and finish signing in.");
+      } else {
+        setMessage("Account created. Your Meridian workspace is ready to set up.");
+      }
+      return;
+    }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setAuthBusy(false);
-    if (result.error) setError(result.error.message);
-    else if (authMode === "signup" && !result.data.session) setMessage("Account created. Check your email to confirm it, then sign in.");
-    else setMessage(authMode === "signup" ? "Account created." : "Signed in.");
+    if (signInError) setError(signInError.message);
+    else setMessage("Signed in.");
+  }
+
+  async function signInWithGoogle() {
+    if (!supabase) return;
+    setAuthBusy(true); setError(""); setMessage("");
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin }
+    });
+    if (oauthError) { setError(oauthError.message); setAuthBusy(false); }
+  }
+
+  async function sendPasswordReset() {
+    if (!supabase || !email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setAuthBusy(true); setError(""); setMessage("");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin
+    });
+    setAuthBusy(false);
+    if (resetError) setError(resetError.message);
+    else setMessage("If an account is registered with this email, a password-reset link will be sent. The link returns you to Meridian.");
+  }
+
+  async function updateRecoveryPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || newPassword.length < 8) return;
+    setAuthBusy(true); setError(""); setMessage("");
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    setAuthBusy(false);
+    if (updateError) setError(updateError.message);
+    else {
+      setRecoveryMode(false); setNewPassword("");
+      setMessage("Your password has been updated.");
+    }
   }
 
   async function createWorkspace(event: FormEvent) {
@@ -237,7 +295,8 @@ export default function App() {
 
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
-  if (!session) return <AuthScreen mode={authMode} setMode={setAuthMode} email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} error={error} message={message} onSubmit={submitAuth} />;
+  if (recoveryMode && session) return <PasswordRecoveryScreen password={newPassword} setPassword={setNewPassword} busy={authBusy} error={error} onSubmit={updateRecoveryPassword} />;
+  if (!session) return showAuth ? <AuthScreen onBack={() => setShowAuth(false)} onGoogle={signInWithGoogle} onForgotPassword={sendPasswordReset} mode={authMode} setMode={setAuthMode} email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} error={error} message={message} onSubmit={submitAuth} /> : <PublicLanding onSignIn={() => { setAuthMode("signin"); setShowAuth(true); setError(""); setMessage(""); }} onGetStarted={() => { setAuthMode("signup"); setShowAuth(true); setError(""); setMessage(""); }} />;
 
   const sidebar = (
     <div className="flex h-full flex-col bg-surface">
@@ -363,6 +422,25 @@ function LoadingScreen({label}:{label:string}) { return <div className="flex min
 function ConfigurationScreen() {
   return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-lg p-7"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian setup</p><h1 className="mt-2 font-display text-3xl font-semibold">Connect your workspace.</h1><p className="mt-3 text-xs leading-6 text-muted">The application is built, but this deployment has not been given its public Supabase connection settings. Add these two environment variables in your local <code>.env</code> file and Netlify site configuration, then redeploy.</p><div className="mt-5 rounded-xl bg-surface-soft p-4 font-mono text-xs leading-7"><p>VITE_SUPABASE_URL=…</p><p>VITE_SUPABASE_PUBLISHABLE_KEY=…</p></div><p className="mt-4 text-[11px] text-muted">Use the publishable key only. Never place a service-role or secret key in a browser environment variable.</p></div></div>;
 }
-function AuthScreen(props:{mode:"signin"|"signup";setMode:(mode:"signin"|"signup")=>void;email:string;setEmail:(value:string)=>void;password:string;setPassword:(value:string)=>void;busy:boolean;error:string;message:string;onSubmit:(event:FormEvent)=>void}) {
-  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-md p-7 sm:p-8"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian · Business execution OS</p><h1 className="mt-2 font-display text-3xl font-semibold">{props.mode==="signup"?"Create your account":"Welcome back"}</h1><p className="mt-2 text-xs leading-5 text-muted">One secure identity for your business workspaces.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] p-3 text-xs text-[#843E2C]">{props.error}</p>}{props.message&&<p role="status" className="mt-4 rounded-lg bg-surface-soft p-3 text-xs text-ink">{props.message}</p>}<form onSubmit={props.onSubmit} className="mt-5 space-y-3"><label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={props.email} onChange={e=>props.setEmail(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={props.mode==="signup"?"new-password":"current-password"} value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{props.busy?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {props.mode==="signup"?"Create account":"Sign in"}</button></form><button onClick={()=>props.setMode(props.mode==="signup"?"signin":"signup")} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{props.mode==="signup"?"Already registered? Sign in":"Need an account? Create one"}</button><p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><ShieldCheck size={13}/>Secured by Supabase Auth and database row-level security</p></div></div>;
+function PublicLanding({onSignIn,onGetStarted}:{onSignIn:()=>void;onGetStarted:()=>void}) {
+  return <div className="min-h-screen bg-canvas text-ink">
+    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+      <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#403836] font-display text-xl text-[#F5F4F0]">M</div><div><p className="font-display text-lg font-semibold tracking-[-.04em]">meridian</p><p className="text-[9px] uppercase tracking-[.16em] text-muted">Business execution OS</p></div></div>
+      <button onClick={onSignIn} className="rounded-lg border border-line px-4 py-2.5 text-xs font-semibold hover:bg-surface">Sign in</button>
+    </header>
+    <main className="mx-auto max-w-7xl px-5 pb-20 pt-12 sm:px-8 sm:pt-20">
+      <section className="grid items-center gap-12 lg:grid-cols-[1.15fr_.85fr]">
+        <div><p className="eyebrow">The operating system for business execution</p><h1 className="mt-5 max-w-3xl font-display text-5xl font-semibold leading-[1.04] tracking-[-.055em] sm:text-6xl">Move every customer from first contact to collected cash.</h1><p className="mt-6 max-w-2xl text-sm leading-7 text-muted">Meridian connects the work between demand, customers, delivery and cash — giving your team one place to understand what needs to happen next and what has actually happened.</p><div className="mt-8 flex flex-wrap gap-3"><button onClick={onGetStarted} className="rounded-lg bg-accent px-5 py-3 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong">Get started</button><button onClick={onSignIn} className="rounded-lg border border-line px-5 py-3 text-xs font-semibold hover:bg-surface">Sign in to Meridian</button></div><p className="mt-4 text-[10px] text-muted">Explore the product before creating an account. No fabricated business metrics.</p></div>
+        <div className="rounded-2xl bg-[#403836] p-6 text-[#F5F4F0] shadow-sm sm:p-8"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">One connected operating model</p><div className="mt-7 space-y-3">{[{n:"01",t:"Demand",d:"Capture and qualify incoming opportunities."},{n:"02",t:"Revenue & customers",d:"Keep customer context and commercial progress connected."},{n:"03",t:"Delivery",d:"Coordinate ownership, work and commitments."},{n:"04",t:"Cash",d:"Track invoices, payments and outstanding balances."},{n:"05",t:"Intelligence & workflows",d:"Turn verified business events into controlled next steps."}].map(item=><div key={item.n} className="flex gap-4 border-b border-white/10 pb-4 last:border-0 last:pb-0"><span className="pt-1 text-[10px] text-[#F8C0A9]">{item.n}</span><div><p className="text-sm font-semibold">{item.t}</p><p className="mt-1 text-xs leading-5 text-[#D8CEC8]">{item.d}</p></div></div>)}</div></div>
+      </section>
+      <section className="mt-20 grid gap-4 border-t border-line pt-8 sm:grid-cols-3"><div><p className="font-display text-lg font-semibold">One customer journey</p><p className="mt-2 text-xs leading-6 text-muted">Keep demand, commercial work, delivery and collections connected instead of scattered across disconnected tools.</p></div><div><p className="font-display text-lg font-semibold">Evidence before dashboards</p><p className="mt-2 text-xs leading-6 text-muted">Business measures are based on recorded workspace activity, not invented demo numbers.</p></div><div><p className="font-display text-lg font-semibold">Controlled execution</p><p className="mt-2 text-xs leading-6 text-muted">Build toward reliable workflows, clear approvals and traceable outcomes.</p></div></section>
+    </main>
+    <footer className="border-t border-line px-5 py-5 text-center text-[10px] text-muted">Meridian · Business Execution OS</footer>
+  </div>;
+}
+function AuthScreen(props:{onBack:()=>void;onGoogle:()=>void;onForgotPassword:()=>void;mode:"signin"|"signup";setMode:(mode:"signin"|"signup")=>void;email:string;setEmail:(value:string)=>void;password:string;setPassword:(value:string)=>void;busy:boolean;error:string;message:string;onSubmit:(event:FormEvent)=>void}) {
+  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-md p-7 sm:p-8"><button onClick={props.onBack} className="mb-5 text-xs text-muted underline underline-offset-4">Back to Meridian</button><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian · Business execution OS</p><h1 className="mt-2 font-display text-3xl font-semibold">{props.mode==="signup"?"Create your account":"Sign in to Meridian"}</h1><p className="mt-2 text-xs leading-5 text-muted">Use your Google account or your email and password.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] p-3 text-xs text-[#843E2C]">{props.error}</p>}{props.message&&<p role="status" className="mt-4 rounded-lg bg-surface-soft p-3 text-xs text-ink">{props.message}</p>}<button type="button" disabled={props.busy} onClick={props.onGoogle} className="mt-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-line bg-surface px-4 text-xs font-semibold hover:bg-surface-soft disabled:opacity-60"><span className="font-bold text-base">G</span>Continue with Google</button><div className="my-5 flex items-center gap-3"><div className="h-px flex-1 bg-line"/><span className="text-[10px] text-muted">OR CONTINUE WITH EMAIL</span><div className="h-px flex-1 bg-line"/></div><form onSubmit={props.onSubmit} className="space-y-3"><label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={props.email} onChange={e=>props.setEmail(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={props.mode==="signup"?"new-password":"current-password"} value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{props.busy?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {props.mode==="signup"?"Create account":"Sign in with email"}</button></form>{props.mode==="signin"&&<button type="button" disabled={props.busy} onClick={props.onForgotPassword} className="mt-4 w-full text-xs text-muted underline underline-offset-4">Forgot password?</button>}<button onClick={()=>props.setMode(props.mode==="signup"?"signin":"signup")} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{props.mode==="signup"?"Already registered? Sign in":"New to Meridian? Create an account"}</button><p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><ShieldCheck size={13}/>Secured by Supabase Auth and database row-level security</p></div></div>;
+}
+function PasswordRecoveryScreen(props:{password:string;setPassword:(value:string)=>void;busy:boolean;error:string;onSubmit:(event:FormEvent)=>void}) {
+  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><form onSubmit={props.onSubmit} className="panel w-full max-w-md p-8"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Account recovery</p><h1 className="mt-2 font-display text-3xl font-semibold">Choose a new password</h1><p className="mt-2 text-xs leading-5 text-muted">Your reset link brought you back to Meridian. Set a new password to continue.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] p-3 text-xs text-[#843E2C]">{props.error}</p>}<label className="mt-5 block text-xs font-medium">New password<input required minLength={8} type="password" autoComplete="new-password" value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="mt-4 min-h-11 w-full rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] disabled:opacity-60">{props.busy?"Updating…":"Update password"}</button></form></div>;
 }
