@@ -835,3 +835,13 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Verified the workflow is manual-only (`workflow_dispatch`); it has no push or pull-request trigger and contains no deployment command. This change adds a GitHub Actions entrypoint only; it does not change application source, database schema/data, Netlify configuration, or deployed app assets.
 - The workflow is now eligible to appear in GitHub Actions. It must be dispatched with the recovery branch selected, the confirmed QA organization UUID, and the exact confirmation phrase. Secrets remain in GitHub Actions and are not readable through the connected GitHub interface.
 - No production acceptance run has been started yet. Stage 5.2 remains pending production authenticated acceptance and cleanup verification; workflow UI feature flag remains OFF.
+
+
+### Stage 5.2 — production acceptance permission fix and retry — 2026-12-20
+
+- First manual production acceptance attempt: run [50591991711](https://github.com/ziroq/Meridian-os/actions/runs/50591991711), attempt 1. The runner failed before provisioning test users because the Supabase `service_role` lacked table privileges on `public.organizations` (PostgreSQL 42501).
+- Read-only privilege inspection confirmed `service_role` had no SELECT on `organizations`, no privileges on `organization_memberships`, and only SELECT on `workflow_definitions`.
+- Added migration `20261220100000_stage5_2_service_role_scoped_grants.sql` in commit `a210510a32cf45ac7a94a1ef46b3f30a0950bad1`. It grants only SELECT on organizations; SELECT/INSERT/DELETE on memberships; and SELECT/INSERT/UPDATE/DELETE on workflow definitions. The Edge Function still performs explicit user membership and role checks; service-role credentials remain server-side.
+- Applied the migration to production successfully. A follow-up privilege query confirmed the exact required privileges are now present.
+- Re-ran only the failed GitHub Actions job (attempt 2) for run `50591991711`. At log update time, the retry was queued; final acceptance results and cleanup remain pending.
+- No application deployment, frontend feature-flag change, branch merge, or PR was performed. `VITE_ENABLE_WORKFLOW_UI` remains OFF.
