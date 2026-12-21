@@ -1049,3 +1049,10 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Added the `stage6-demand-operational` branch to push CI triggers.
 - **Not yet verified:** latest CI run, live migration application, Cloudflare Preview deployment and signed-in browser acceptance. Do not mark Stage 6 released until those checks pass.
 - No Production deployment, branch merge or PR merge was performed.
+
+
+### Preview branch routing correction — 2026-12-21
+- Cloudflare Pages inspection showed that the new Stage 6 branch was being skipped with `skip_reason: branch_config`; the project's custom preview allowlist contained only the recovery and auth-repair branches. This explains why a branch with the new operational Demand interface could not produce a current preview.
+- Updated the Pages project's `preview_branch_includes` to preserve the two existing branches and include `stage6-demand-operational`.
+- Confirmed `production_deployments_enabled=false` and `production_branch=main` remain unchanged. No production deployment settings were enabled.
+- A fresh commit is being used to trigger a new Preview build after the allowlist correction.
