@@ -60,7 +60,7 @@ function validateLeadInput(input: { fullName: string; email: string; phone: stri
   const source = input.source.trim();
   const notes = input.notes.trim();
   if (fullName.length < 2 || fullName.length > 160) return "Enter a lead name between 2 and 160 characters.";
-  if (email.length > 254 || (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) return "Enter a valid email address (maximum 254 characters).";
+  if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email))) return "Enter a valid email address (maximum 254 characters).";
   if (phone.length > 40) return "Phone number must be 40 characters or fewer.";
   if (source.length > 80) return "Lead source must be 80 characters or fewer.";
   if (notes.length > 4000) return "Notes must be 4,000 characters or fewer.";
