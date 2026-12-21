@@ -57,6 +57,10 @@ function dateLabel(value: string | null) {
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value + "T00:00:00"));
 }
 
+function normalizePageKey(value: string) {
+  return value.normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -235,7 +239,7 @@ export default function App() {
     balances: Object.fromEntries(cashSummary.filter(item => Number(item.open_invoice_count) > 0).map(item => [item.currency, Number(item.outstanding_amount)]))
   }), [recordCounts, cashSummary]);
 
-  const activePage = page.trim().toLowerCase();
+  const activePage = normalizePageKey(page);
 
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
@@ -332,7 +336,7 @@ export default function App() {
               <section className="panel mt-4 p-5"><div className="flex items-center gap-2"><Activity size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Business activity</h2></div><div className="mt-3 divide-y divide-line">{activity.map(item=><div key={item.id} className="flex items-center justify-between gap-3 py-2.5"><span className="text-xs">{item.action} · {item.entity_type ?? "record"}</span><span className="shrink-0 text-[10px] text-muted">{new Date(item.created_at).toLocaleString()}</span></div>)}{!activity.length && <Empty text="Database audit history will appear here as your team creates or updates records."/>}</div></section>
             </>
           ) : (
-            <section className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Workflow size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">{page} foundation</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{descriptions[page]} The shared data model, organisation boundary, audit history, event records, workflow definitions, approvals and durable job queue are established. This module is not marked operational until its complete user workflow and failure handling are implemented.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Foundation status</p><p className="mt-1 text-[11px] text-muted">Data and security foundation implemented; feature workflow not yet released.</p><p className="mt-3 text-[10px] text-muted">Runtime diagnostic · build 7323f14 · page={JSON.stringify(page)} · normalized={JSON.stringify(activePage)}</p></div></section>
+            <section data-testid="meridian-unhandled-page" data-page={activePage} className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Workflow size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">Page unavailable</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">Meridian could not match this navigation item to an implemented page. This is a routing issue, not a workflow feature-status message.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Route diagnostics</p><p className="mt-1 text-[11px] text-muted">Received page: {JSON.stringify(page)}</p><p className="mt-1 text-[11px] text-muted">Normalized route: {JSON.stringify(activePage)}</p></div></section>
           )}
           <footer className="mt-10 flex justify-between border-t border-line pt-4 text-[10px] text-muted"><span>Meridian · Business Execution OS</span><span>{loadingData?"Syncing records…":"Connected workspace"}</span></footer>
         </main>
