@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback, stage6-demand-operational]
   pull_request:
-    branches: [main]
+    branches: [main, fix/auth-public-entry-google-callback]
   workflow_dispatch:
 
 permissions:
