@@ -1056,3 +1056,14 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Updated the Pages project's `preview_branch_includes` to preserve the two existing branches and include `stage6-demand-operational`.
 - Confirmed `production_deployments_enabled=false` and `production_branch=main` remain unchanged. No production deployment settings were enabled.
 - A fresh commit is being used to trigger a new Preview build after the allowlist correction.
+
+
+### Stage 6 validation and live database rollout — 2026-12-21 22:40 UTC
+- Applied live migration `stage6_demand_lifecycle_and_activity` to the active Meridian Supabase project; recorded version `20261221223902`.
+- Applied live migration `stage6_private_editor_helper`; recorded version `20261221224028`. Moved `is_org_editor(uuid)` out of the exposed `public` schema into `private`; authenticated RLS evaluation retains the required schema usage and function execute grants.
+- Verified live lead INSERT/UPDATE policies, tenant-member assignment check, immutable lead identity trigger, append-only communications policies and all three validated text-length constraints.
+- Supabase security advisor no longer reports the Stage 6 `is_org_editor` helper as an exposed SECURITY DEFINER RPC. Remaining advisor warnings are pre-existing: Stage 5 `public.decide_approval`, `pg_net` in public, and leaked-password protection disabled. No changes made to those unrelated settings.
+- GitHub Actions run `50916685590` / run #290: frontend build and Stage 6 PostgreSQL security integration passed, including the private-helper migration and assertions. Workflow API Auth integration was still running at the time of this log update.
+- Cloudflare Pages Preview allowlist now includes this branch. A successful Preview deployment of the operational Demand UI is verified at `https://27f207bf.meridian-preview-ea9.pages.dev`; branch alias: `https://stage6-demand-operational.meridian-preview-ea9.pages.dev`.
+- Production remains disabled for automatic deployment. No branch merge or production deployment was performed.
+- Remaining acceptance: signed-in browser validation of lead creation, source display, status/assignment/follow-up edits, interaction logging, and viewer read-only behavior. Stage 6 remains implemented but not marked released until this browser acceptance passes.
