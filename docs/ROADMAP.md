@@ -39,7 +39,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Payment allocation reconciliation and data-retention controls
 - [ ] Full tenant-isolation and referential-integrity acceptance tests
 
-## Stage 5 — Event and workflow foundation
+## Stage 5 — Event and workflow foundation (deferred)
 - [x] Business event, workflow definition/run, approval and durable queue tables
 - [x] Audit history triggers across inspected domain tables
 - [x] Durable job claim/lease, completion and failure functions
@@ -56,7 +56,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] End-to-end tenant-safe workflow and failure-recovery tests
 - [ ] Reconcile live migration history with checked-in migration baseline
 
-### Stage 5.2 — Workflow definition management
+### Stage 5.2 — Workflow definition management (deferred; excluded from current client release)
 - [x] Authenticated, tenant-scoped workflow-definition API
 - [x] Owner/admin write enforcement and member/viewer read-only API access
 - [x] Version-checked updates and safe disabled-by-default create/edit/duplicate flows
@@ -69,7 +69,7 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Signed-in browser acceptance for owner/admin and member/viewer roles
 - [ ] Verify real create/edit/duplicate/enable/disable flows and UI loading/empty/error states in Preview
 
-## Stage 6 — Demand engine
+## Stage 6 — Demand engine (next active stage)
 - [ ] Lead capture, source attribution, assignment and response tracking
 - [ ] Follow-up reminders and lead lifecycle history
 
@@ -110,4 +110,4 @@ The frontend currently supports authentication, workspace creation, customer rec
 
 The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker supports health checks, workflow execution/resume, event emission, approval requests and idempotent task creation. The action registry is still intentionally narrow; additional business actions and broader event contracts remain future work.
 
-**Current work:** Stage 5.2 — operational workflow slice. The builder now supports `lead.created`, event emission, approval gates and idempotent task creation. The panel includes run history, approval decisions and queue/failure monitoring. Both Edge Functions and the additive database migrations are deployed to the connected Supabase project; Preview frontend build has passed; signed-in browser acceptance remains a release gate. Migration-history reconciliation and full end-to-end failure/isolation coverage also remain open. Do not begin Stage 5.3 until these gates pass. See [the engineering progress log](PROGRESS_LOG.md) and [migration reconciliation](MIGRATION_RECONCILIATION.md).
+**Current work:** Workflow UI and workflow-builder release are deferred. The unfinished workflow panel is removed from the business application so it cannot block the client-facing product. Existing workflow database tables, Edge Functions and queue infrastructure are retained but dormant; they are not part of the current customer release and must not be represented as a released capability. Stage 6 — Demand Engine is the next active build stage. Revisit workflow design later with a fresh product and technical specification. See [the engineering progress log](PROGRESS_LOG.md) and [migration reconciliation](MIGRATION_RECONCILIATION.md).
