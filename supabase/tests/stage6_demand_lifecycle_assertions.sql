@@ -94,6 +94,24 @@ end;
 $tenant_isolation$;
 reset role;
 
+-- The editor helper must be outside the exposed public schema.
+do $private_helper$
+begin
+  if to_regprocedure('private.is_org_editor(uuid)') is null then
+    raise exception 'FAIL: private editor helper was not created';
+  end if;
+  if to_regprocedure('public.is_org_editor(uuid)') is not null then
+    raise exception 'FAIL: exposed public editor helper still exists';
+  end if;
+  if not has_schema_privilege('authenticated','private','USAGE') then
+    raise exception 'FAIL: authenticated role cannot resolve the RLS helper';
+  end if;
+  if not has_function_privilege('authenticated','private.is_org_editor(uuid)','EXECUTE') then
+    raise exception 'FAIL: authenticated role cannot execute the RLS helper';
+  end if;
+end;
+$private_helper$;
+
 do $final$
 begin
   raise notice 'STAGE_6_DEMAND_LIFECYCLE_AND_HISTORY_TESTS_PASSED';
