@@ -35,7 +35,7 @@ begin
   end if;
   if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and conname = 'leads_email_format_check') then
     alter table public.leads add constraint leads_email_format_check
-      check (email is null or (char_length(email) <= 254 and email = btrim(email) and email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')) not valid;
+      check (email is null or (char_length(email) <= 254 and email = btrim(email) and email ~* '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$')) not valid;
   end if;
   if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and conname = 'leads_phone_length_check') then
     alter table public.leads add constraint leads_phone_length_check
