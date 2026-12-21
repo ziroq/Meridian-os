@@ -4,6 +4,10 @@
 
 begin;
 
+alter table public.leads add column if not exists capture_request_id uuid;
+create unique index if not exists leads_organization_capture_request_unique
+  on public.leads (organization_id, capture_request_id);
+
 create or replace function public.is_org_editor(p_organization_id uuid)
 returns boolean
 language sql
