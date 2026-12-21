@@ -165,6 +165,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql
 
+      - name: Move editor helper into private schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221235000_stage6_private_editor_helper.sql
+
       - name: Verify Stage 6 lifecycle, assignment, reminders and immutable contact history
         env:
           PGPASSWORD: postgres
