@@ -1,10 +1,11 @@
 # Meridian Engineering Progress Log
 
-**Last verified:** 2026-12-20  
+**Last verified:** 2026-12-21  
 **Repository:** `ziroq/Meridian-os`  
 **Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
-**Current roadmap stage:** Stage 5 — Event & Workflow Foundation  
-**Current milestone:** Stage 5.2 — Workflow definition management (production API acceptance passed; UI browser acceptance pending)
+**Current roadmap stage:** Stage 6 — Demand Engine  
+**Current milestone:** Stage 6.1 — Lead Capture (implementation and isolated validation in progress)  
+**Active hosting:** Cloudflare Pages Preview; Production auto-deploy remains disabled
 
 This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
 
@@ -988,3 +989,40 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Product status: workflow automation is not offered to clients and must not be described as available. Stage 5 is deferred for a future redesign.
 - Next active stage: Stage 6 — Demand Engine. Build and verify lead capture, source attribution, qualification/status, assignment and follow-up history before proceeding to Stage 7.
 - Release caution: this branch change is not a production release. Verify CI and the Cloudflare preview before any merge or production deployment.
+
+
+## 2026-12-21 — Stage 6.1 lead capture hardening
+
+### Product and UI boundary
+- The signed-in application already contains the **Demand** navigation item and lead-capture form in `src/App.tsx`. Stage 6.1 hardens this existing interface; it does not create a second Demand screen.
+- The form captures full name, optional email and phone, source, and notes. New leads are assigned to the signed-in user and start with status `new`.
+- The Demand page reads tenant-scoped leads and shows the exact workspace lead total from `workspace_record_counts`. New-lead and source metrics are explicitly labelled as being calculated from the latest 100 displayed leads.
+
+### Frontend hardening committed on `fix/auth-public-entry-google-callback`
+- Added client-side validation aligned with database constraints: name 2–160 characters, valid optional email up to 254 characters, phone up to 40 characters, source up to 80 characters and notes up to 4,000 characters.
+- Added a synchronous submission lock and a stable per-submission UUID. Lead writes use conflict-safe upsert against the organisation/request key, so retrying after an uncertain response cannot create a second lead.
+- Added `try/catch/finally` error recovery so saving state and submission lock are always released.
+- Dashboard reads now catch rejected requests, report individual query failures, clear loading state reliably and discard stale responses after a workspace switch. Workspace-specific records are cleared when changing workspaces so previous-tenant data is not left visible while the next workspace loads.
+
+### Database hardening prepared
+- Added migration `20261221120000_stage6_1_lead_capture_hardening.sql`.
+- Adds `capture_request_id` and a unique organisation/request index for idempotent capture.
+- Adds database constraints for lead name, email, phone, source and notes, so browser validation is not the only validation boundary.
+- Adds a fixed-search-path SECURITY DEFINER membership helper. Lead inserts are restricted to owner/admin/member roles; creator identity must equal `auth.uid()`, and the initial owner can only be the signed-in user.
+- Existing organisation-member SELECT access is preserved, including viewer read access. Lead UPDATE and DELETE are intentionally denied for all browser roles until their lifecycle and ownership contracts are implemented in later Demand milestones.
+- **Migration status:** committed to the feature branch only; not applied to the connected Supabase project. No live schema or business records were changed by this Stage 6.1 work.
+
+### Automated validation
+- Added a source-contract test for the Demand route, form wiring, validation, submission lock, idempotency, exact count usage and least-privilege database policies.
+- Added a disposable PostgreSQL 17 CI job that applies the migration to a synthetic schema and tests owner/member insert, viewer insert/update/delete denial, cross-tenant read/write denial, creator spoofing denial, input constraints and duplicate request idempotency.
+- GitHub Actions run `50913987751` passed the frontend/source-contract build job and the PostgreSQL 17 lead-security integration job on the initial Stage 6.1 test revision. The separate pre-existing workflow Auth integration job was still running at last check.
+- Additional viewer update/delete and field-length assertions were committed after that run; they require a fresh CI result before being considered passed.
+- Cloudflare Pages automatically queued Preview builds for the feature branch. The latest observed deployment was still queued; no new Preview deployment is yet certified as ready.
+- No production deployment, branch merge or PR merge was performed.
+
+### Next acceptance gates
+1. Obtain a fresh green CI run on the latest branch head, including all Stage 6.1 assertions and the existing Auth integration job.
+2. Confirm the latest Cloudflare Preview build completes successfully.
+3. Apply the reviewed Stage 6.1 migration to the connected Supabase project only after the isolated tests pass; then verify the new column, unique index, constraints and RLS policies without inserting customer data.
+4. Complete signed-in Preview acceptance for a permitted member, a viewer, a failed network request, duplicate retry, workspace switch and a successful lead capture.
+5. Mark Stage 6.1 complete only after all gates pass. Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.
