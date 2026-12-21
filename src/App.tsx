@@ -58,7 +58,7 @@ function dateLabel(value: string | null) {
 }
 
 function normalizePageKey(value: string) {
-  return value.normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return Array.from(value.normalize("NFKC")).filter(char => !/[\u200B-\u200D\uFEFF]/u.test(char)).join("").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
 export default function App() {
