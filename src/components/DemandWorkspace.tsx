@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { Activity, CalendarClock, CheckCircle2, Filter, LoaderCircle, MessageSquare, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { Activity, CalendarClock, CheckCircle2, LoaderCircle, MessageSquare, Plus, RefreshCw, Search, Users } from "lucide-react";
 
 type Workspace = { id: string; name: string; default_currency: string; role: string };
 type Lead = {
@@ -37,6 +37,7 @@ export default function DemandWorkspace({ client, workspace, session }: {
 }) {
   const canEdit = ["owner", "admin", "member"].includes(workspace.role);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [exactTotal, setExactTotal] = useState<number | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [communications, setCommunications] = useState<Communication[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -70,13 +71,15 @@ export default function DemandWorkspace({ client, workspace, session }: {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
-    const [leadResult, memberResult] = await Promise.all([
+    try {
+    const [leadResult, memberResult, countResult] = await Promise.all([
       client.from("leads")
         .select("id,full_name,email,phone,source,source_detail,status,notes,owner_user_id,next_follow_up_at,created_at,updated_at")
         .eq("organization_id", workspace.id)
         .order("created_at", { ascending: false }).limit(500),
       client.from("organization_memberships").select("user_id,role")
-        .eq("organization_id", workspace.id).order("joined_at", { ascending: true })
+        .eq("organization_id", workspace.id).order("joined_at", { ascending: true }),
+      client.rpc("workspace_record_counts", { p_organization_id: workspace.id })
     ]);
     if (leadResult.error) setError("Demand records could not be loaded: " + leadResult.error.message);
     else {
@@ -86,7 +89,11 @@ export default function DemandWorkspace({ client, workspace, session }: {
     }
     if (memberResult.error) setError(current => current ? current + " · Team members: " + memberResult.error.message : "Team members could not be loaded: " + memberResult.error.message);
     else setMembers((memberResult.data ?? []) as Member[]);
-    setLoading(false);
+    if (countResult.error) setExactTotal(null);
+    else setExactTotal(Number(countResult.data?.[0]?.lead_count ?? 0));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Demand records could not be refreshed.");
+    } finally { setLoading(false); }
   }, [client, workspace.id]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -157,6 +164,7 @@ export default function DemandWorkspace({ client, workspace, session }: {
     try {
       const { error: updateError } = await client.from("leads").update({
         status: editStatus, owner_user_id: editOwner || null,
+        ...(editStatus === "converted" && selectedLead.status !== "converted" ? { converted_at: new Date().toISOString() } : {}),
         next_follow_up_at: editFollowUp ? new Date(editFollowUp).toISOString() : null,
         notes: editNotes.trim() || null
       }).eq("organization_id", workspace.id).eq("id", selectedLead.id);
@@ -191,7 +199,7 @@ export default function DemandWorkspace({ client, workspace, session }: {
     finally { setSaving(false); }
   }
 
-  const total = leads.length;
+  const total = exactTotal ?? leads.length;
   const newCount = leads.filter(item => item.status === "new").length;
   const qualifiedCount = leads.filter(item => item.status === "qualified").length;
   const overdueCount = dueLeads.filter(item => new Date(item.next_follow_up_at!).getTime() < Date.now()).length;
@@ -199,7 +207,7 @@ export default function DemandWorkspace({ client, workspace, session }: {
   return (
     <div className="mt-7 space-y-5" data-testid="demand-workspace">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Captured leads" value={String(total)} detail="Records in this workspace" icon={<Users size={16}/>} />
+        <Metric label="Captured leads" value={String(total)} detail={exactTotal === null ? "Loaded records; exact total unavailable" : "Exact workspace total"} icon={<Users size={16}/>} />
         <Metric label="New" value={String(newCount)} detail="Awaiting first qualification" icon={<Plus size={16}/>} />
         <Metric label="Qualified" value={String(qualifiedCount)} detail="Marked qualified by your team" icon={<CheckCircle2 size={16}/>} />
         <Metric label="Follow-ups overdue" value={String(overdueCount)} detail="Scheduled time has passed" icon={<CalendarClock size={16}/>} />
@@ -243,11 +251,11 @@ export default function DemandWorkspace({ client, workspace, session }: {
               </tr>)}{!filtered.length && <tr><td colSpan={5} className="py-8 text-center text-xs text-muted">{loading ? "Loading demand records…" : leads.length ? "No records match these filters." : "No leads have been captured in this workspace. Capture the first lead to start your demand pipeline."}</td></tr>}</tbody>
             </table>
           </div>
-          <div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>Showing {filtered.length} of {total} workspace leads</span><button onClick={() => void refresh()} className="inline-flex items-center gap-1.5 underline" disabled={loading}><RefreshCw size={12}/>Refresh records</button></div>
+          <div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>Showing {filtered.length} of {leads.length} loaded leads · {total} total</span><button onClick={() => void refresh()} className="inline-flex items-center gap-1.5 underline" disabled={loading}><RefreshCw size={12}/>Refresh records</button></div>
         </section>
 
         <div className="space-y-5">
-          <section className="panel p-5"><div className="flex items-center gap-2"><Activity size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Source attribution</h2></div><p className="mt-1 text-[10px] text-muted">Lead counts grouped by the source recorded at capture.</p>
+          <section className="panel p-5"><div className="flex items-center gap-2"><Activity size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Source attribution</h2></div><p className="mt-1 text-[10px] text-muted">Lead counts grouped by source across the latest 500 loaded records.</p>
             <div className="mt-4 space-y-3">{sourceStats.length ? sourceStats.map(([label,count]) => <div key={label}><div className="mb-1 flex justify-between text-[10px]"><span className="capitalize">{label}</span><span className="tabular-nums">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-surface-soft"><div className="h-full rounded-full bg-accent" style={{width: (total ? count / total * 100 : 0) + "%"}}/></div></div>) : <p className="py-5 text-center text-xs text-muted">Source attribution will appear when leads are captured.</p>}</div>
           </section>
           <section className="panel p-5"><div className="flex items-center gap-2"><CalendarClock size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Follow-up queue</h2></div><p className="mt-1 text-[10px] text-muted">Scheduled reminders recorded against active leads.</p>
@@ -285,6 +293,6 @@ export default function DemandWorkspace({ client, workspace, session }: {
   );
 }
 
-function Metric({label,value,detail,icon}:{label:string;value:string;detail:string;icon:React.ReactNode}) {
+function Metric({label,value,detail,icon}:{label:string;value:string;detail:string;icon:ReactNode}) {
   return <section className="panel p-4"><div className="flex items-start justify-between gap-2"><p className="text-xs text-muted">{label}</p><span className="rounded-lg bg-surface-soft p-2 text-accent-strong">{icon}</span></div><p className="mt-5 font-display text-2xl font-semibold">{value}</p><p className="mt-1 text-[10px] text-muted">{detail}</p></section>;
 }
