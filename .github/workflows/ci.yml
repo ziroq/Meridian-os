@@ -34,6 +34,9 @@ jobs:
       - name: Lead capture source contract
         run: node supabase/tests/assert_lead_capture.mjs
 
+      - name: Stage 6 Demand workspace contract
+        run: node supabase/tests/assert_stage6_demand.mjs
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
