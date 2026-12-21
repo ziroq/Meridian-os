@@ -30,7 +30,7 @@ jobs:
 
       - name: Workflow worker contract
         run: node supabase/tests/assert_worker_snapshot.mjs
-
+\n      - name: Lead capture source contract\n        run: node supabase/tests/assert_lead_capture.mjs\n
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -116,4 +116,39 @@ jobs:
           SUPABASE_URL="$API_URL" \
           SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts
+            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts\n
+  lead-capture-postgres:
+    name: Stage 6.1 — PostgreSQL lead security integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meridian_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meridian_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply isolated lead schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_fixture.sql
+
+      - name: Apply Stage 6.1 lead hardening migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_stage6_1_lead_capture_hardening.sql
+
+      - name: Verify lead security, tenant isolation, validation and idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_assertions.sql
