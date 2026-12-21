@@ -17,6 +17,7 @@ const checks = [
   ["Database migration preserves workspace-scoped reads", /leads_members_select/.test(migration) || !/drop policy if exists leads_members_select/.test(migration)],
   ["Database migration prevents spoofed creator identity", /created_by = \(select auth\.uid\(\)\)/.test(migration)],
   ["Database migration adds server-side lead field constraints", /leads_email_format_check/.test(migration) && /leads_full_name_length_check/.test(migration)],
+  ["Stage 6.1 does not expose lead update or delete before lifecycle support exists", !/create policy leads_editors_(update|delete)/.test(migration)],
 ];
 const failed = checks.filter(([, passed]) => !passed);
 for (const [name, passed] of checks) console.log(`${passed ? "PASS" : "FAIL"} ${name}`);
