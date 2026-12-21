@@ -4,6 +4,27 @@
 
 begin;
 
+-- Validate attribution detail and immutable interaction text bounds.
+do $constraints$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.leads'::regclass and conname = 'leads_source_detail_length_check') then
+    alter table public.leads add constraint leads_source_detail_length_check
+      check (source_detail is null or char_length(source_detail) <= 240) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.communications'::regclass and conname = 'communications_subject_length_check') then
+    alter table public.communications add constraint communications_subject_length_check
+      check (subject is null or char_length(subject) <= 240) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.communications'::regclass and conname = 'communications_body_length_check') then
+    alter table public.communications add constraint communications_body_length_check
+      check (body is null or char_length(body) <= 4000) not valid;
+  end if;
+end;
+$constraints$;
+alter table public.leads validate constraint leads_source_detail_length_check;
+alter table public.communications validate constraint communications_subject_length_check;
+alter table public.communications validate constraint communications_body_length_check;
+
 -- Lead capture and lifecycle writes share the same tenant and role boundary.
 drop policy if exists leads_editors_insert on public.leads;
 create policy leads_editors_insert on public.leads
