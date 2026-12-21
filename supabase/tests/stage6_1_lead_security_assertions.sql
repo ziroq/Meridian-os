@@ -102,6 +102,24 @@ begin
     raise exception 'FAIL: invalid email unexpectedly succeeded';
   exception when check_violation then null;
   end;
+  begin
+    insert into public.leads(organization_id,full_name,phone) values
+    ('10000000-0000-0000-0000-000000000001','Valid name',repeat('1',41));
+    raise exception 'FAIL: oversized phone unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.leads(organization_id,full_name,source) values
+    ('10000000-0000-0000-0000-000000000001','Valid name',repeat('s',81));
+    raise exception 'FAIL: oversized source unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.leads(organization_id,full_name,notes) values
+    ('10000000-0000-0000-0000-000000000001','Valid name',repeat('n',4001));
+    raise exception 'FAIL: oversized notes unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
 end;
 $invalid$;
 
