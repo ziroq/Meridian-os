@@ -41,6 +41,14 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+  update public.leads set notes = 'viewer must not update' where full_name = 'Owner-created lead';
+  if found then
+    raise exception 'FAIL: viewer update unexpectedly succeeded';
+  end if;
+  delete from public.leads where full_name = 'Owner-created lead';
+  if found then
+    raise exception 'FAIL: viewer delete unexpectedly succeeded';
+  end if;
   if (select count(*) from public.leads) <> 2 then
     raise exception 'FAIL: viewer changed lead rows';
   end if;
