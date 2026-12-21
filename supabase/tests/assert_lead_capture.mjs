@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261221120000_stage6_1_lead_capture_hardening.sql", "utf8");
 const checks = [
-  ["Demand route is present in the signed-in application", /page === "Demand"/.test(app)],
+  ["Demand route is present in the signed-in application", /page\s*===\s*"Demand"/.test(app)],
   ["Lead capture form is connected to submit handler", /onSubmit=\{addLead\}/.test(app)],
   ["Lead submission uses a synchronous duplicate-submit lock", /leadSubmitLockRef\.current/.test(app)],
-  ["Lead submission reuses a stable request UUID for safe retries", /leadCaptureRequestIdRef\\.current/.test(app)],
+  ["Lead submission reuses a stable request UUID for safe retries", /leadCaptureRequestIdRef\.current/.test(app)],
   ["Lead submission uses conflict-safe idempotent upsert", /onConflict: "organization_id,capture_request_id", ignoreDuplicates: true/.test(app)],
   ["Database migration adds a tenant-scoped idempotency key", /leads_organization_capture_request_unique/.test(migration)],
   ["Lead submission always releases its lock and saving state", /finally\s*\{[\s\S]*leadSubmitLockRef\.current\s*=\s*false/.test(app)],
