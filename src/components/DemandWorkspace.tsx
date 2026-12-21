@@ -81,7 +81,7 @@ export default function DemandWorkspace({ client, workspace, session }: {
         .eq("organization_id", workspace.id).order("joined_at", { ascending: true }),
       client.rpc("workspace_record_counts", { p_organization_id: workspace.id })
     ]);
-    if (leadResult.error) setError("Demand records could not be loaded: " + leadResult.error.message);
+    if (leadResult.error) { setLeads([]); setSelectedId(null); setExactTotal(null); setError("Demand records could not be loaded: " + leadResult.error.message); }
     else {
       const rows = (leadResult.data ?? []) as Lead[];
       setLeads(rows);
@@ -89,13 +89,14 @@ export default function DemandWorkspace({ client, workspace, session }: {
     }
     if (memberResult.error) setError(current => current ? current + " · Team members: " + memberResult.error.message : "Team members could not be loaded: " + memberResult.error.message);
     else setMembers((memberResult.data ?? []) as Member[]);
-    if (countResult.error) setExactTotal(null);
+    if (countResult.error) { setExactTotal(null); setError(current => current || "The exact workspace lead total is temporarily unavailable."); }
     else setExactTotal(Number(countResult.data?.[0]?.lead_count ?? 0));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Demand records could not be refreshed.");
     } finally { setLoading(false); }
   }, [client, workspace.id]);
 
+  useEffect(() => { setLeads([]); setMembers([]); setCommunications([]); setSelectedId(null); setExactTotal(null); }, [workspace.id]);
   useEffect(() => { void refresh(); }, [refresh]);
 
   useEffect(() => {
