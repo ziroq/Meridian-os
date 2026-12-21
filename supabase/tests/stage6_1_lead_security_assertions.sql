@@ -15,9 +15,20 @@ values ('10000000-0000-0000-0000-000000000001','Owner-created lead','owner@examp
 '20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001');
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
-insert into public.leads(organization_id,full_name,source,owner_user_id,created_by)
-values ('10000000-0000-0000-0000-000000000001','Member-created lead','referral',
+insert into public.leads(organization_id,capture_request_id,full_name,source,owner_user_id,created_by)
+values ('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','Member-created lead','referral',
 '20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002');
+insert into public.leads(organization_id,capture_request_id,full_name,source,owner_user_id,created_by)
+values ('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','Duplicate retry must be ignored','referral',
+'20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002')
+on conflict (organization_id,capture_request_id) do nothing;
+do $dedupe$
+begin
+  if (select count(*) from public.leads where capture_request_id='30000000-0000-0000-0000-000000000001') <> 1 then
+    raise exception 'FAIL: duplicate capture request created more than one lead';
+  end if;
+end;
+$dedupe$;
 
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',false);
 do $viewer$
