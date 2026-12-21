@@ -20,6 +20,7 @@ create table public.organization_memberships (
 create table public.leads (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
+  capture_request_id uuid,
   full_name text not null,
   email text,
   phone text,
