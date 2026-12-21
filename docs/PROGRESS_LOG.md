@@ -1024,3 +1024,28 @@ Do not merge to main or replace production until the Supabase redirect/template/
 ### Remaining acceptance gate
 - Signed-in browser acceptance is still required because the connected browser session is unavailable in this chat. Use the Preview branch, sign in, open **Demand**, and verify a permitted member can create one synthetic lead, the record appears once, the workspace total increments once, and the form returns to its idle state. Then verify a viewer can read the list but cannot submit a lead.
 - Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.
+
+
+## 2026-12-21 — Stage 6 Demand Engine operational implementation
+
+### Product interface and fallback correction
+- Added a dedicated signed-in Demand workspace component and wired the Demand navigation route to it. The operational route no longer renders the old foundation-only / planned-capability presentation.
+- The workspace reads live tenant-scoped lead records and provides real loading, empty, error and success states. It does not invent lead counts or sample activity.
+- Added searchable and filterable lead records, source attribution breakdown, qualification status, workspace-member assignment, follow-up queue and a selected-lead detail view.
+- Added append-only contact/response history. The UI explicitly states that logging an interaction does not send email, SMS or another external message.
+- Viewer role is read-only; owner/admin/member can capture and manage lead records and append interactions.
+
+### Database and security
+- Added migration `20261221230000_stage6_demand_lifecycle_and_activity.sql`.
+- Enables role-gated lead lifecycle updates; assignment targets must be members of the same workspace.
+- Adds a trigger preventing changes to a lead's tenant or original creator identity.
+- Tightens communications history to editor-only inserts with authenticated creator identity; existing member reads remain. Update/delete policies are removed so contact history is append-only.
+- Adds server-side length constraints for source detail, interaction subject and interaction body.
+- Added PostgreSQL assertions for member lead updates, valid/invalid assignment, immutable creator identity, editor interaction logging, viewer read-only access and cross-tenant isolation.
+
+### Automated validation
+- Added `supabase/tests/assert_stage6_demand.mjs` for UI/security source contracts.
+- Extended the isolated PostgreSQL 17 CI job to apply the Stage 6 migration after Stage 6.1 and run lifecycle/history assertions.
+- Added the `stage6-demand-operational` branch to push CI triggers.
+- **Not yet verified:** latest CI run, live migration application, Cloudflare Preview deployment and signed-in browser acceptance. Do not mark Stage 6 released until those checks pass.
+- No Production deployment, branch merge or PR merge was performed.
