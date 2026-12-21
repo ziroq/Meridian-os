@@ -4,7 +4,7 @@
 **Repository:** `ziroq/Meridian-os`  
 **Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
 **Current roadmap stage:** Stage 6 — Demand Engine  
-**Current milestone:** Stage 6.1 — Lead Capture (implementation and isolated validation in progress)  
+**Current milestone:** Stage 6.1 — Lead Capture (implementation, CI and database migration passed; signed-in Preview acceptance pending)  
 **Active hosting:** Cloudflare Pages Preview; Production auto-deploy remains disabled
 
 This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
@@ -1010,19 +1010,17 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - Adds database constraints for lead name, email, phone, source and notes, so browser validation is not the only validation boundary.
 - Adds a fixed-search-path SECURITY DEFINER membership helper. Lead inserts are restricted to owner/admin/member roles; creator identity must equal `auth.uid()`, and the initial owner can only be the signed-in user.
 - Existing organisation-member SELECT access is preserved, including viewer read access. Lead UPDATE and DELETE are intentionally denied for all browser roles until their lifecycle and ownership contracts are implemented in later Demand milestones.
-- **Migration status:** committed to the feature branch only; not applied to the connected Supabase project. No live schema or business records were changed by this Stage 6.1 work.
+- **Migration status:** applied successfully to the connected Supabase project as migration version `20261221222749` (`stage6_1_lead_capture_hardening`). No lead records were inserted or changed.
 
-### Automated validation
+### Automated and live-schema validation
 - Added a source-contract test for the Demand route, form wiring, validation, submission lock, idempotency, exact count usage and least-privilege database policies.
-- Added a disposable PostgreSQL 17 CI job that applies the migration to a synthetic schema and tests owner/member insert, viewer insert/update/delete denial, cross-tenant read/write denial, creator spoofing denial, input constraints and duplicate request idempotency.
-- GitHub Actions run `50913987751` passed the frontend/source-contract build job and the PostgreSQL 17 lead-security integration job on the initial Stage 6.1 test revision. The separate pre-existing workflow Auth integration job was still running at last check.
-- Additional viewer update/delete and field-length assertions were committed after that run; they require a fresh CI result before being considered passed.
-- Cloudflare Pages automatically queued Preview builds for the feature branch. The latest observed deployment was still queued; no new Preview deployment is yet certified as ready.
-- No production deployment, branch merge or PR merge was performed.
+- Added a disposable PostgreSQL 17 CI job that applies the migration to a synthetic schema and tests owner/member insert, viewer insert/update/delete denial, cross-tenant read/write denial, creator spoofing denial, field constraints and duplicate request idempotency.
+- Latest branch-head GitHub Actions run [50914282730](https://github.com/ziroq/Meridian-os/actions/runs/50914282730) completed successfully. All three jobs passed: frontend/source-contract and TypeScript/Vite build, isolated Supabase Auth integration, and Stage 6.1 PostgreSQL security integration.
+- The earlier run [50913902790](https://github.com/ziroq/Meridian-os/actions/runs/50913902790) failed because it used an earlier source-contract revision. The assertion was corrected; latest branch-head run 50914282730 is green.
+- Live Supabase verification after migration confirms: `capture_request_id` exists as nullable UUID; the organisation/request unique index exists; all five new input constraints are validated; only the organisation-member SELECT and role-gated INSERT policies remain; `is_org_editor` is SECURITY DEFINER with an empty search_path, executable by authenticated and not anon; lead count remains zero.
+- Cloudflare Pages Preview deployment for commit `228b7fddfba69de182b947327a8147510655fed7` completed build and deploy successfully at [https://dd8af3db.meridian-preview-ea9.pages.dev](https://dd8af3db.meridian-preview-ea9.pages.dev). The branch alias is [https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev](https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev).
+- No Production frontend deployment, branch merge or PR merge was performed.
 
-### Next acceptance gates
-1. Obtain a fresh green CI run on the latest branch head, including all Stage 6.1 assertions and the existing Auth integration job.
-2. Confirm the latest Cloudflare Preview build completes successfully.
-3. Apply the reviewed Stage 6.1 migration to the connected Supabase project only after the isolated tests pass; then verify the new column, unique index, constraints and RLS policies without inserting customer data.
-4. Complete signed-in Preview acceptance for a permitted member, a viewer, a failed network request, duplicate retry, workspace switch and a successful lead capture.
-5. Mark Stage 6.1 complete only after all gates pass. Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.
+### Remaining acceptance gate
+- Signed-in browser acceptance is still required because the connected browser session is unavailable in this chat. Use the Preview branch, sign in, open **Demand**, and verify a permitted member can create one synthetic lead, the record appears once, the workspace total increments once, and the form returns to its idle state. Then verify a viewer can read the list but cannot submit a lead.
+- Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.
