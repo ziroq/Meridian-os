@@ -258,14 +258,14 @@ The four-interface strategy extends beyond this first business wedge. Developer 
 - Core tenant-scoped business schema for leads, customers, opportunities, communications, projects, milestones, tasks, quotes, invoices, payments, payment allocations and integrations.
 - Audit history and Stage 5 tables for business events, workflow definitions/runs, approvals and durable jobs.
 - `process-jobs` Supabase Edge Function and scheduled worker infrastructure, including queue claim/lease, completion/failure and retry/dead-letter primitives.
-- Stage 5.2 workflow-definition API and a workflow management interface in the active Preview branch. The interface is designed around the currently supported `lead.created` trigger and configured action steps, with run history, approvals and queue health surfaces.
+- Workflow backend foundations (tables, APIs, queue worker and tests) exist in the development project, but the unfinished customer-facing workflow UI has been removed and the capability is deferred. Do not present workflow automation as available to clients.
 
 ### Current engineering boundary
 
-- Stage 5 is still in progress; a visible workflow interface does not mean the entire event-to-action lifecycle is complete.
-- Automatic domain-event publication from normal business operations and reliable event-to-workflow dispatch still require implementation and end-to-end verification.
-- The workflow action registry remains intentionally limited; do not describe Meridian as a general-purpose execution engine yet.
-- Signed-in browser acceptance for the workflow UI, role-based scenarios, tenant isolation, failure recovery and clean migration replay remain release gates.
+- Stage 5 / workflow automation is deferred and is not part of the current customer release.
+- The unfinished WorkflowManager UI, Workflows navigation and frontend route have been removed. Existing workflow tables, Edge Functions, queue worker and backend tests are retained as dormant infrastructure; no destructive database migration was performed.
+- Revisit workflows later using a fresh product specification and architecture review. Do not resume the previous UI implementation by default.
+- Stage 6 — Demand Engine is the next active development stage.
 - Stages 6–14 are roadmap work, not completed products.
 - The developer platform, frontier-company execution interface and agent-native interface are strategic architecture directions; they are not currently production-ready offerings.
 - No claim of production scale, guaranteed business growth, universal integrations, compliance certification or unrestricted autonomy is authorised.
@@ -276,7 +276,7 @@ The four-interface strategy extends beyond this first business wedge. Developer 
 - Preview deployment is the validation environment. Do not merge to `main`, change production configuration or deploy production without explicit authorisation.
 - The active Supabase project is `csprkdsiqbgvcuuiezsb`. Do not switch to a similarly named duplicate project.
 - Never commit service-role keys, worker tokens, provider secrets or other credentials.
-- Use synthetic data until tenant isolation and workflow safety are verified.
+- Use synthetic data until tenant isolation and security acceptance are verified.
 - Update the progress log and roadmap after meaningful implementation or verification.
 
 ---
