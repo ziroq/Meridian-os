@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback]
+    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback, stage6-demand-operational]
   pull_request:
-    branches: [main]
+    branches: [main, fix/auth-public-entry-google-callback]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,9 @@ jobs:
 
       - name: Lead capture source contract
         run: node supabase/tests/assert_lead_capture.mjs
+
+      - name: Stage 6 Demand workspace contract
+        run: node supabase/tests/assert_stage6_demand.mjs
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
@@ -156,3 +159,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_assertions.sql
+
+      - name: Apply Stage 6 lifecycle and interaction-history migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql
+
+      - name: Move editor helper into private schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221235000_stage6_private_editor_helper.sql
+
+      - name: Verify Stage 6 lifecycle, assignment, reminders and immutable contact history
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_demand_lifecycle_assertions.sql

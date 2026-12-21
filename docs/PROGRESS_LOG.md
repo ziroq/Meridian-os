@@ -1024,3 +1024,46 @@ Do not merge to main or replace production until the Supabase redirect/template/
 ### Remaining acceptance gate
 - Signed-in browser acceptance is still required because the connected browser session is unavailable in this chat. Use the Preview branch, sign in, open **Demand**, and verify a permitted member can create one synthetic lead, the record appears once, the workspace total increments once, and the form returns to its idle state. Then verify a viewer can read the list but cannot submit a lead.
 - Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.
+
+
+## 2026-12-21 — Stage 6 Demand Engine operational implementation
+
+### Product interface and fallback correction
+- Added a dedicated signed-in Demand workspace component and wired the Demand navigation route to it. The operational route no longer renders the old foundation-only / planned-capability presentation.
+- The workspace reads live tenant-scoped lead records and provides real loading, empty, error and success states. It does not invent lead counts or sample activity.
+- Added searchable and filterable lead records, source attribution breakdown, qualification status, workspace-member assignment, follow-up queue and a selected-lead detail view.
+- Added append-only contact/response history. The UI explicitly states that logging an interaction does not send email, SMS or another external message.
+- Viewer role is read-only; owner/admin/member can capture and manage lead records and append interactions.
+
+### Database and security
+- Added migration `20261221230000_stage6_demand_lifecycle_and_activity.sql`.
+- Enables role-gated lead lifecycle updates; assignment targets must be members of the same workspace.
+- Adds a trigger preventing changes to a lead's tenant or original creator identity.
+- Tightens communications history to editor-only inserts with authenticated creator identity; existing member reads remain. Update/delete policies are removed so contact history is append-only.
+- Adds server-side length constraints for source detail, interaction subject and interaction body.
+- Added PostgreSQL assertions for member lead updates, valid/invalid assignment, immutable creator identity, editor interaction logging, viewer read-only access and cross-tenant isolation.
+
+### Automated validation
+- Added `supabase/tests/assert_stage6_demand.mjs` for UI/security source contracts.
+- Extended the isolated PostgreSQL 17 CI job to apply the Stage 6 migration after Stage 6.1 and run lifecycle/history assertions.
+- Added the `stage6-demand-operational` branch to push CI triggers.
+- **Not yet verified:** latest CI run, live migration application, Cloudflare Preview deployment and signed-in browser acceptance. Do not mark Stage 6 released until those checks pass.
+- No Production deployment, branch merge or PR merge was performed.
+
+
+### Preview branch routing correction — 2026-12-21
+- Cloudflare Pages inspection showed that the new Stage 6 branch was being skipped with `skip_reason: branch_config`; the project's custom preview allowlist contained only the recovery and auth-repair branches. This explains why a branch with the new operational Demand interface could not produce a current preview.
+- Updated the Pages project's `preview_branch_includes` to preserve the two existing branches and include `stage6-demand-operational`.
+- Confirmed `production_deployments_enabled=false` and `production_branch=main` remain unchanged. No production deployment settings were enabled.
+- A fresh commit is being used to trigger a new Preview build after the allowlist correction.
+
+
+### Stage 6 validation and live database rollout — 2026-12-21 22:40 UTC
+- Applied live migration `stage6_demand_lifecycle_and_activity` to the active Meridian Supabase project; recorded version `20261221223902`.
+- Applied live migration `stage6_private_editor_helper`; recorded version `20261221224028`. Moved `is_org_editor(uuid)` out of the exposed `public` schema into `private`; authenticated RLS evaluation retains the required schema usage and function execute grants.
+- Verified live lead INSERT/UPDATE policies, tenant-member assignment check, immutable lead identity trigger, append-only communications policies and all three validated text-length constraints.
+- Supabase security advisor no longer reports the Stage 6 `is_org_editor` helper as an exposed SECURITY DEFINER RPC. Remaining advisor warnings are pre-existing: Stage 5 `public.decide_approval`, `pg_net` in public, and leaked-password protection disabled. No changes made to those unrelated settings.
+- GitHub Actions run `50916685590` / run #290: frontend build and Stage 6 PostgreSQL security integration passed, including the private-helper migration and assertions. Workflow API Auth integration was still running at the time of this log update.
+- Cloudflare Pages Preview allowlist now includes this branch. A successful Preview deployment of the operational Demand UI is verified at `https://27f207bf.meridian-preview-ea9.pages.dev`; branch alias: `https://stage6-demand-operational.meridian-preview-ea9.pages.dev`.
+- Production remains disabled for automatic deployment. No branch merge or production deployment was performed.
+- Remaining acceptance: signed-in browser validation of lead creation, source display, status/assignment/follow-up edits, interaction logging, and viewer read-only behavior. Stage 6 remains implemented but not marked released until this browser acceptance passes.

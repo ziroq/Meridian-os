@@ -69,9 +69,15 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Signed-in browser acceptance for owner/admin and member/viewer roles
 - [ ] Verify real create/edit/duplicate/enable/disable flows and UI loading/empty/error states in Preview
 
-## Stage 6 — Demand engine (next active stage)
-- [ ] Lead capture, source attribution, assignment and response tracking
-- [ ] Follow-up reminders and lead lifecycle history
+## Stage 6 — Demand engine (implementation complete; Preview acceptance pending)
+- [x] Lead capture with validated, idempotent writes and tenant-scoped ownership
+- [x] Source attribution with source detail / campaign context and workspace-level source breakdown
+- [x] Lead qualification lifecycle: new, contacted, qualified, disqualified and converted
+- [x] Lead assignment restricted to workspace members and editor roles
+- [x] Follow-up scheduling, overdue/upcoming queue and lead lifecycle audit trail
+- [x] Contact and response history as immutable, append-only interaction records
+- [x] Viewer read-only access; editor-only capture, update and interaction logging
+- [ ] Signed-in Preview browser acceptance for owner/member and viewer roles, including success, empty, loading and failure states
 
 ## Stage 7 — Revenue engine
 - [ ] Opportunity pipeline, quotes, customer history and conversion reporting
@@ -106,8 +112,8 @@ Release principle: build a complete, evidence-backed slice at a time. Stage foun
 - [ ] Security, performance, recovery and production-readiness gates
 
 ## Current release boundary
-The frontend currently supports authentication, workspace creation, customer records and basic invoice recording/visibility, dashboard summaries and audit activity. Navigation for other engines is not proof those workflows are live.
+The frontend supports authentication, workspace creation, a live Demand workspace (lead capture, attribution, qualification, assignment, follow-up scheduling and interaction history), customer records, basic invoice recording/visibility, dashboard summaries and audit activity. Other engine navigation is not proof those workflows are live.
 
 The active Supabase project has a deployed queue worker and scheduler, but automatic domain-event publication from normal business operations and event-to-workflow dispatch are not yet verified. The worker supports health checks, workflow execution/resume, event emission, approval requests and idempotent task creation. The action registry is still intentionally narrow; additional business actions and broader event contracts remain future work.
 
-**Current work:** Workflow UI and workflow-builder release are deferred. The unfinished workflow panel is removed from the business application so it cannot block the client-facing product. Existing workflow database tables, Edge Functions and queue infrastructure are retained but dormant; they are not part of the current customer release and must not be represented as a released capability. Stage 6 — Demand Engine is the next active build stage. Revisit workflow design later with a fresh product and technical specification. See [the engineering progress log](PROGRESS_LOG.md) and [migration reconciliation](MIGRATION_RECONCILIATION.md).
+**Current work:** Workflow UI and workflow-builder release are deferred. The unfinished workflow panel is removed from the business application so it cannot block the client-facing product. Existing workflow database tables, Edge Functions and queue infrastructure are retained but dormant; they are not part of the current customer release and must not be represented as a released capability. Stage 6 — Demand Engine is implemented in the current Preview branch; its signed-in browser acceptance gate remains open. Revisit workflow design later with a fresh product and technical specification. See [the engineering progress log](PROGRESS_LOG.md) and [migration reconciliation](MIGRATION_RECONCILIATION.md).
