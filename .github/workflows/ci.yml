@@ -30,7 +30,10 @@ jobs:
 
       - name: Workflow worker contract
         run: node supabase/tests/assert_worker_snapshot.mjs
-\n      - name: Lead capture source contract\n        run: node supabase/tests/assert_lead_capture.mjs\n
+
+      - name: Lead capture source contract
+        run: node supabase/tests/assert_lead_capture.mjs
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -116,7 +119,8 @@ jobs:
           SUPABASE_URL="$API_URL" \
           SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts\n
+            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts
+
   lead-capture-postgres:
     name: Stage 6.1 — PostgreSQL lead security integration
     runs-on: ubuntu-latest
