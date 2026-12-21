@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback]
+    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback, stage6-demand-operational]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -156,3 +156,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_assertions.sql
+
+      - name: Apply Stage 6 lifecycle and interaction-history migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql
+
+      - name: Verify Stage 6 lifecycle, assignment, reminders and immutable contact history
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_demand_lifecycle_assertions.sql
