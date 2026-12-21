@@ -977,3 +977,14 @@ Do not merge to main or replace production until the Supabase redirect/template/
 - The live Supabase project confirms the action execution table and task/approval/expiry functions exist. Transaction-only QA verified lead-created dispatch to workflow run/job, idempotent task creation, approval approval/resume, rejection/cancellation and expiry/failure. Each QA transaction was rolled back; no test business records remain.
 - Edge Function versions verified active: `workflow-definitions` v2 and `process-jobs` v9.
 - **Remaining before Stage 5.3:** signed-in browser acceptance of the Preview panel and role permissions; final isolated Auth integration job completion; full migration-baseline reconciliation; and broader worker-level failure/retry/tenant-isolation acceptance. No Production frontend deployment or merge has occurred.
+
+
+## 2026-12-21 — Workflow feature deferred
+
+- Decision: remove the unfinished Workflows feature from the customer-facing application and stop treating Stage 5.2 as a release blocker.
+- Frontend removal: Workflows navigation, route branch, WorkflowManager import and UI component are removed from the active business application.
+- CI adjustment: remove frontend workflow-manager/route UI contract checks because that interface is no longer part of the current release.
+- Preserved intentionally: existing workflow database tables, migrations, Edge Functions, queue worker and backend tests remain in the repository/Supabase as dormant infrastructure. No destructive database migration or production data deletion was performed.
+- Product status: workflow automation is not offered to clients and must not be described as available. Stage 5 is deferred for a future redesign.
+- Next active stage: Stage 6 — Demand Engine. Build and verify lead capture, source attribution, qualification/status, assignment and follow-up history before proceeding to Stage 7.
+- Release caution: this branch change is not a production release. Verify CI and the Cloudflare preview before any merge or production deployment.
