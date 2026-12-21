@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Building2,
@@ -53,6 +53,22 @@ function dateLabel(value: string | null) {
   if (!value) return "No due date";
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value + "T00:00:00"));
 }
+function validateLeadInput(input: { fullName: string; email: string; phone: string; source: string; notes: string }): string | null {
+  const fullName = input.fullName.trim();
+  const email = input.email.trim();
+  const phone = input.phone.trim();
+  const source = input.source.trim();
+  const notes = input.notes.trim();
+  if (fullName.length < 2 || fullName.length > 160) return "Enter a lead name between 2 and 160 characters.";
+  if (email.length > 254 || (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) return "Enter a valid email address (maximum 254 characters).";
+  if (phone.length > 40) return "Phone number must be 40 characters or fewer.";
+  if (source.length > 80) return "Lead source must be 80 characters or fewer.";
+  if (notes.length > 4000) return "Notes must be 4,000 characters or fewer.";
+  return null;
+}
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -91,6 +107,9 @@ export default function App() {
   const [invoiceDue, setInvoiceDue] = useState("");
   const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  const leadSubmitLockRef = useRef(false);
+  const dashboardRequestRef = useRef(0);
+  const loadedWorkspaceIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
@@ -119,29 +138,56 @@ export default function App() {
   useEffect(() => { if (session) void loadWorkspaces(); else { setWorkspaces([]); setWorkspace(null); } }, [session, loadWorkspaces]);
 
   const loadDashboard = useCallback(async () => {
-    if (!supabase || !workspace) return;
-    setLoadingData(true); setError("");
-    const [customerResult, leadResult, invoiceResult, activityResult, countsResult, cashResult] = await Promise.all([
-      supabase.from("customers").select("id,name,email,lifecycle_status,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
-      supabase.from("leads").select("id,full_name,email,phone,source,status,notes,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
-      supabase.from("invoices").select("id,invoice_number,status,currency,total_amount,amount_paid,due_date,customers(name)").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
-      supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
-      supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id }),
-      supabase.rpc("workspace_cash_summary", { p_organization_id: workspace.id })
-    ]);
-    if (customerResult.error) setError(customerResult.error.message);
-    else setCustomers((customerResult.data ?? []) as Customer[]);
-    if (leadResult.error) setError(leadResult.error.message);
-    else setLeads((leadResult.data ?? []) as Lead[]);
-    if (invoiceResult.error) setError(invoiceResult.error.message);
-    else setInvoices((invoiceResult.data ?? []) as unknown as Invoice[]);
-    if (activityResult.error) setError(activityResult.error.message);
-    else setActivity((activityResult.data ?? []) as AuditEvent[]);
-    if (countsResult.error) setError(countsResult.error.message);
-    else setRecordCounts(countsResult.data?.[0] ?? null);
-    if (cashResult.error) setError(cashResult.error.message);
-    else setCashSummary((cashResult.data ?? []) as Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>);
-    setLoadingData(false);
+    const requestId = ++dashboardRequestRef.current;
+    if (!supabase || !workspace) {
+      setCustomers([]); setLeads([]); setInvoices([]); setActivity([]);
+      setRecordCounts(null); setCashSummary([]); setLoadingData(false);
+      loadedWorkspaceIdRef.current = null;
+      return;
+    }
+    if (loadedWorkspaceIdRef.current !== workspace.id) {
+      setCustomers([]); setLeads([]); setInvoices([]); setActivity([]);
+      setRecordCounts(null); setCashSummary([]);
+      loadedWorkspaceIdRef.current = workspace.id;
+    }
+    setLoadingData(true);
+    setError("");
+    try {
+      const [customerResult, leadResult, invoiceResult, activityResult, countsResult, cashResult] = await Promise.all([
+        supabase.from("customers").select("id,name,email,lifecycle_status,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
+        supabase.from("leads").select("id,full_name,email,phone,source,status,notes,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("invoices").select("id,invoice_number,status,currency,total_amount,amount_paid,due_date,customers(name)").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
+        supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id }),
+        supabase.rpc("workspace_cash_summary", { p_organization_id: workspace.id })
+      ]);
+      if (requestId !== dashboardRequestRef.current) return;
+      const failures = [
+        customerResult.error && `Customers: ${customerResult.error.message}`,
+        leadResult.error && `Leads: ${leadResult.error.message}`,
+        invoiceResult.error && `Invoices: ${invoiceResult.error.message}`,
+        activityResult.error && `Activity: ${activityResult.error.message}`,
+        countsResult.error && `Workspace counts: ${countsResult.error.message}`,
+        cashResult.error && `Cash summary: ${cashResult.error.message}`
+      ].filter(Boolean);
+      if (customerResult.error) setCustomers([]);
+      else setCustomers((customerResult.data ?? []) as Customer[]);
+      if (leadResult.error) setLeads([]);
+      else setLeads((leadResult.data ?? []) as Lead[]);
+      if (invoiceResult.error) setInvoices([]);
+      else setInvoices((invoiceResult.data ?? []) as unknown as Invoice[]);
+      if (activityResult.error) setActivity([]);
+      else setActivity((activityResult.data ?? []) as AuditEvent[]);
+      if (countsResult.error) setRecordCounts(null);
+      else setRecordCounts(countsResult.data?.[0] ?? null);
+      if (cashResult.error) setCashSummary([]);
+      else setCashSummary((cashResult.data ?? []) as Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>);
+      if (failures.length) setError(`Some workspace data could not be loaded. ${failures.join(" · ")}`);
+    } catch (cause) {
+      if (requestId === dashboardRequestRef.current) setError(errorMessage(cause));
+    } finally {
+      if (requestId === dashboardRequestRef.current) setLoadingData(false);
+    }
   }, [workspace?.id]);
 
   useEffect(() => { void loadDashboard(); }, [loadDashboard]);
@@ -177,25 +223,39 @@ export default function App() {
 
   async function addLead(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !workspace || !session || !leadName.trim()) return;
-    setSaving(true); setError("");
-    const { error: insertError } = await supabase.from("leads").insert({
-      organization_id: workspace.id,
-      full_name: leadName.trim(),
-      email: leadEmail.trim() || null,
-      phone: leadPhone.trim() || null,
-      source: leadSource.trim() || null,
-      status: "new",
-      notes: leadNotes.trim() || null,
-      owner_user_id: session.user.id,
-      created_by: session.user.id
+    if (leadSubmitLockRef.current || !supabase || !workspace || !session) return;
+    const validationError = validateLeadInput({
+      fullName: leadName, email: leadEmail, phone: leadPhone, source: leadSource, notes: leadNotes
     });
-    if (insertError) setError(insertError.message);
-    else {
+    if (validationError) { setError(validationError); return; }
+    leadSubmitLockRef.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const { error: insertError } = await supabase.from("leads").insert({
+        organization_id: workspace.id,
+        full_name: leadName.trim(),
+        email: leadEmail.trim() || null,
+        phone: leadPhone.trim() || null,
+        source: leadSource.trim() || null,
+        status: "new",
+        notes: leadNotes.trim() || null,
+        owner_user_id: session.user.id,
+        created_by: session.user.id
+      });
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
       setLeadName(""); setLeadEmail(""); setLeadPhone(""); setLeadSource("website"); setLeadNotes("");
-      setShowLeadForm(false); await loadDashboard();
+      setShowLeadForm(false);
+      await loadDashboard();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      leadSubmitLockRef.current = false;
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function addCustomer(event: FormEvent) {
@@ -280,9 +340,9 @@ export default function App() {
           ) : page==="Demand" ? (
             <>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                <Metric label="Total leads" value={String(leads.length)} note="Records in this workspace" icon={<Users size={16}/>}/>
-                <Metric label="New leads" value={String(leads.filter(lead=>lead.status==="new").length)} note="Awaiting first qualification" icon={<ArrowUpRight size={16}/>}/>
-                <Metric label="Lead sources" value={String(new Set(leads.map(lead=>lead.source).filter(Boolean)).size)} note="Distinct recorded sources" icon={<Activity size={16}/>}/>
+                <Metric label="Total leads" value={String(recordCounts?.lead_count ?? leads.length)} note={recordCounts ? "All records in this workspace" : "Loaded records; total unavailable"} icon={<Users size={16}/>}/>
+                <Metric label="New leads" value={String(leads.filter(lead=>lead.status==="new").length)} note="Among the latest 100 records" icon={<ArrowUpRight size={16}/>}/>
+                <Metric label="Lead sources" value={String(new Set(leads.map(lead=>lead.source).filter(Boolean)).size)} note="Sources in the latest 100 records" icon={<Activity size={16}/>}/>
               </div>
               <section className="panel mt-5 p-5">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -295,7 +355,7 @@ export default function App() {
                   <label className="text-[11px] font-medium">Phone<input maxLength={40} value={leadPhone} onChange={e=>setLeadPhone(e.target.value)} placeholder="Phone number" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
                   <label className="text-[11px] font-medium">Lead source<select value={leadSource} onChange={e=>setLeadSource(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"><option value="website">Website</option><option value="referral">Referral</option><option value="social">Social media</option><option value="outbound">Outbound</option><option value="advertising">Advertising</option><option value="event">Event</option><option value="other">Other</option></select></label>
                   <label className="text-[11px] font-medium sm:col-span-2">Context / notes<textarea maxLength={4000} rows={3} value={leadNotes} onChange={e=>setLeadNotes(e.target.value)} placeholder="What did this prospect ask for? Any useful context for the next interaction?" className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
-                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving} className="rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save lead"}</button><button type="button" onClick={()=>setShowLeadForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button></div>
+                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving || leadName.trim().length < 2} className="rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save lead"}</button><button type="button" onClick={()=>setShowLeadForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button></div>
                 </form>}
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[620px] text-left">
