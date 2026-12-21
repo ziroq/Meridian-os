@@ -108,6 +108,7 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const leadSubmitLockRef = useRef(false);
+  const leadCaptureRequestIdRef = useRef(crypto.randomUUID());
   const dashboardRequestRef = useRef(0);
   const loadedWorkspaceIdRef = useRef<string | null>(null);
 
@@ -232,8 +233,9 @@ export default function App() {
     setSaving(true);
     setError("");
     try {
-      const { error: insertError } = await supabase.from("leads").insert({
+      const { error: insertError } = await supabase.from("leads").upsert({
         organization_id: workspace.id,
+        capture_request_id: leadCaptureRequestIdRef.current,
         full_name: leadName.trim(),
         email: leadEmail.trim() || null,
         phone: leadPhone.trim() || null,
@@ -242,11 +244,12 @@ export default function App() {
         notes: leadNotes.trim() || null,
         owner_user_id: session.user.id,
         created_by: session.user.id
-      });
+      }, { onConflict: "organization_id,capture_request_id", ignoreDuplicates: true });
       if (insertError) {
         setError(insertError.message);
         return;
       }
+      leadCaptureRequestIdRef.current = crypto.randomUUID();
       setLeadName(""); setLeadEmail(""); setLeadPhone(""); setLeadSource("website"); setLeadNotes("");
       setShowLeadForm(false);
       await loadDashboard();
@@ -350,7 +353,7 @@ export default function App() {
                   <button onClick={()=>setShowLeadForm(v=>!v)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Add lead</button>
                 </div>
                 {showLeadForm && <form onSubmit={addLead} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2">
-                  <label className="text-[11px] font-medium">Full name<input required maxLength={160} value={leadName} onChange={e=>setLeadName(e.target.value)} placeholder="Prospect name" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+                  <label className="text-[11px] font-medium">Full name<input required minLength={2} maxLength={160} value={leadName} onChange={e=>setLeadName(e.target.value)} placeholder="Prospect name" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
                   <label className="text-[11px] font-medium">Email<input type="email" maxLength={254} value={leadEmail} onChange={e=>setLeadEmail(e.target.value)} placeholder="name@company.com" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
                   <label className="text-[11px] font-medium">Phone<input maxLength={40} value={leadPhone} onChange={e=>setLeadPhone(e.target.value)} placeholder="Phone number" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
                   <label className="text-[11px] font-medium">Lead source<select value={leadSource} onChange={e=>setLeadSource(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"><option value="website">Website</option><option value="referral">Referral</option><option value="social">Social media</option><option value="outbound">Outbound</option><option value="advertising">Advertising</option><option value="event">Event</option><option value="other">Other</option></select></label>
