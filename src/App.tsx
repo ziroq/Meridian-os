@@ -5,10 +5,9 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Building2,
   CheckCircle2, ChevronDown, FileText, LayoutDashboard,
   LoaderCircle, LogOut, Menu, Plus, Settings2, ShieldCheck, Users,
-  Wallet, Workflow, X
+  Wallet, X
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
-import WorkflowManager from "./components/WorkflowManager";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
 type Customer = { id: string; name: string; email: string | null; lifecycle_status: string; created_at: string };
@@ -23,7 +22,6 @@ const nav = [
   { label: "Operations", icon: BriefcaseBusiness },
   { label: "Cash", icon: Wallet },
   { label: "Intelligence", icon: Activity },
-  { label: "Workflows", icon: Workflow },
   { label: "Integrations", icon: Plus },
   { label: "Team", icon: Building2 },
   { label: "Reports", icon: FileText },
@@ -37,7 +35,6 @@ const descriptions: Record<string, string> = {
   "Operations": "Coordinate projects, milestones, tasks and delivery commitments.",
   "Cash": "Track invoices, due dates, payments and receivables with evidence.",
   "Intelligence": "Surface exceptions from the records your team actually maintains.",
-  "Workflows": "Define controlled workflows with approvals and execution history.",
   "Integrations": "Connect external systems without surrendering control of your data.",
   "Team": "Manage workspace membership and access.",
   "Reports": "Review traceable operating measures from your connected records.",
@@ -55,10 +52,6 @@ function money(value: number, currency: string) {
 function dateLabel(value: string | null) {
   if (!value) return "No due date";
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value + "T00:00:00"));
-}
-
-function normalizePageKey(value: string) {
-  return Array.from(value.normalize("NFKC")).filter(char => !/[\u200B-\u200D\uFEFF]/u.test(char)).join("").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
 export default function App() {
@@ -239,7 +232,7 @@ export default function App() {
     balances: Object.fromEntries(cashSummary.filter(item => Number(item.open_invoice_count) > 0).map(item => [item.currency, Number(item.outstanding_amount)]))
   }), [recordCounts, cashSummary]);
 
-  const activePage = normalizePageKey(page);
+  const activePage = page.toLowerCase();
 
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
@@ -261,7 +254,7 @@ export default function App() {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-muted">Workspace</p>
-        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label === "Workflows" ? "workflows" : item.label);setMobileNav(false);}} className={"nav-item "+(activePage===item.label.toLowerCase()?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
+        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label);setMobileNav(false);}} className={"nav-item "+(activePage===item.label.toLowerCase()?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
       </nav>
       <div className="border-t border-line p-3">
         <div className="rounded-xl bg-surface-soft p-3"><div className="flex items-center gap-2 text-accent-strong"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">Metrics come from your workspace records. No activity is fabricated.</p></div>
@@ -280,7 +273,7 @@ export default function App() {
           <div className="flex items-center gap-3"><span className="hidden text-[11px] text-muted sm:block">{session.user.email}</span><button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted hover:bg-canvas"><LogOut size={16}/></button></div>
         </header>
         <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">{page==="Overview"?"Workspace overview":activePage==="workflows"?"Stage 5.2 · Automation control":"Business engine"}</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{activePage==="workflows"?"Workflows":page}</h1><p className="mt-1 text-xs text-muted">{descriptions[activePage==="workflows"?"Workflows":page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">{page==="Overview"?"Workspace overview":"Business engine"}</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{page}</h1><p className="mt-1 text-xs text-muted">{descriptions[page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>
           {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
@@ -312,8 +305,6 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : activePage === "workflows" ? (
-            <WorkflowManager organizationId={workspace.id} role={workspace.role}/>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
               <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
@@ -336,7 +327,7 @@ export default function App() {
               <section className="panel mt-4 p-5"><div className="flex items-center gap-2"><Activity size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Business activity</h2></div><div className="mt-3 divide-y divide-line">{activity.map(item=><div key={item.id} className="flex items-center justify-between gap-3 py-2.5"><span className="text-xs">{item.action} · {item.entity_type ?? "record"}</span><span className="shrink-0 text-[10px] text-muted">{new Date(item.created_at).toLocaleString()}</span></div>)}{!activity.length && <Empty text="Database audit history will appear here as your team creates or updates records."/>}</div></section>
             </>
           ) : (
-            <section data-testid="meridian-unhandled-page" data-page={activePage} className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Workflow size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">Page unavailable</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">Meridian could not match this navigation item to an implemented page. This is a routing issue, not a workflow feature-status message.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Route diagnostics</p><p className="mt-1 text-[11px] text-muted">Received page: {JSON.stringify(page)}</p><p className="mt-1 text-[11px] text-muted">Normalized route: {JSON.stringify(activePage)}</p></div></section>
+            <section data-testid="meridian-unhandled-page" data-page={activePage} className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Activity size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">Page unavailable</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">Meridian could not match this navigation item to an implemented page. This is a routing issue, not a workflow feature-status message.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Route diagnostics</p><p className="mt-1 text-[11px] text-muted">Received page: {JSON.stringify(page)}</p><p className="mt-1 text-[11px] text-muted">Normalized route: {JSON.stringify(activePage)}</p></div></section>
           )}
           <footer className="mt-10 flex justify-between border-t border-line pt-4 text-[10px] text-muted"><span>Meridian · Business Execution OS</span><span>{loadingData?"Syncing records…":"Connected workspace"}</span></footer>
         </main>
