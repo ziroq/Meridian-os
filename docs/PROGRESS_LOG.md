@@ -1,10 +1,11 @@
 # Meridian Engineering Progress Log
 
-**Last verified:** 2026-12-20  
+**Last verified:** 2026-12-21  
 **Repository:** `ziroq/Meridian-os`  
 **Active Supabase project:** `Meridian` / `csprkdsiqbgvcuuiezsb` (eu-west-1)  
-**Current roadmap stage:** Stage 5 — Event & Workflow Foundation  
-**Current milestone:** Stage 5.2 — Workflow definition management (production API acceptance passed; UI browser acceptance pending)
+**Current roadmap stage:** Stage 6 — Demand Engine  
+**Current milestone:** Stage 6.1 — Lead Capture (implementation, CI and database migration passed; signed-in Preview acceptance pending)  
+**Active hosting:** Cloudflare Pages Preview; Production auto-deploy remains disabled
 
 This document is the handoff record for future work. Update it after every meaningful implementation or verification. Do not rely on chat history as the only record.
 
@@ -881,3 +882,145 @@ Corrected `supabase/tests/stage5_1_assertions.sql` and committed as `e8075a71bb8
 - Cloudflare Pages project: `meridian-preview` / `5b0203f8-8242-4386-8ec3-da759da75928`, linked to `ziroq/Meridian-os`. Build command `npm run build`, output `dist`. Preview branch allowlist is only `recovery/schema-baseline-reconstruction`; production auto-deployments are disabled. The earlier ad-hoc deployment from `main` remains historical and is not the recovery-branch UI preview.
 - The preview environment config is saved, but the recovery-branch preview deployment and signed-in browser acceptance are **not yet verified**. Do not enable `VITE_ENABLE_WORKFLOW_UI` on production or merge the recovery branch.
 - Next: verify the new branch commit CI, confirm Cloudflare generated a preview deployment for the recovery branch, then inspect the preview and complete role-based browser acceptance. Stage 5.2 remains open until those checks pass.
+
+
+## 11. Authentication and Cloudflare Pages repair — 2026-12-20
+
+### Confirmed defects in the deployed frontend/configuration
+
+- The unauthenticated app rendered the account-creation form immediately; there was no public product entry page.
+- The authentication component only implemented email/password. There was no Google OAuth action.
+- The app did not handle duplicate email signup responses, password-reset requests, or the PASSWORD_RECOVERY session event.
+- The current Cloudflare Pages project had the Supabase URL and publishable key configured for Preview, but not Production. The previous canonical production deployment therefore had no Supabase browser configuration.
+- The Cloudflare Pages project is meridian-preview and is connected to this repository. Its production branch is main; production auto-deploy remains disabled while changes are tested.
+
+### Implemented in branch fix/auth-public-entry-google-callback
+
+- Added src/Entry.tsx as the public product experience and auth entrypoint, preserving the authenticated App workspace. It shows real product descriptions and no fabricated usage metrics.
+- Added a public product overview before authentication; Sign in and Get started open the same in-app authentication dialog in the requested mode.
+- Added Google OAuth using the deployed Meridian origin as the callback.
+- Kept email/password signup and sign-in; duplicate signup responses with an empty identity list now direct the user to sign in instead of displaying a false check-your-email success message.
+- Added password-reset requests and a password-recovery screen for the PASSWORD_RECOVERY event.
+- Email confirmation and password-reset requests use window.location.origin as the redirect destination, returning to the Meridian app root.
+- Updated hosting configuration copy to Cloudflare Pages.
+
+### Cloudflare Pages changes
+
+- Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in both Preview and Production environment configuration.
+- Added this repair branch to the preview branch allowlist.
+- Preview deployment b7a9be59 completed build and deploy successfully: https://b7a9be59.meridian-preview-ea9.pages.dev
+- Branch alias: https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev
+- Production auto-deploy remains disabled. The canonical production deployment has not been replaced by this preview.
+
+### Review and remaining acceptance work
+
+- Pull request: https://github.com/ziroq/Meridian-os/pull/4 (targets the recovery branch, not main).
+- Supabase Auth URL Configuration still needs the official Site URL and allowed redirect URLs set for the Cloudflare Pages domain and preview wildcard.
+- Inspect the confirmation and recovery email templates. When using emailRedirectTo, custom templates should use {{ .RedirectTo }} where appropriate rather than hard-coding {{ .SiteURL }}.
+- Confirm Google is enabled in Supabase Auth and that the Google OAuth client has the Supabase callback URI configured.
+- Test a genuinely new email signup, an existing email signup, password sign-in, Google sign-in, email confirmation callback, password reset, and return-to-workspace behavior.
+- Verify email delivery and inbox placement with one controlled new-account test. Duplicate-account requests may intentionally send no new confirmation email.
+- No Supabase Auth provider, URL allowlist, SMTP, or email-template settings were changed by this repair.
+
+Do not merge to main or replace production until the Supabase redirect/template/provider checks and browser acceptance tests pass.
+
+
+## 14. Stage 5.2 workflow UI route — 2026-12-20
+
+- Confirmed the Stage 5.2 production API acceptance suite and CI had passed in the prior verification record; the remaining gate was signed-in browser acceptance of the WorkflowManager.
+- Found that `WorkflowManager` was imported by `src/App.tsx` but never rendered when the user selected **Workflows**. The navigation therefore still showed the generic foundation placeholder.
+- Connected the Workflows page to `WorkflowManager`, passing the active workspace ID and role. The route is gated by `VITE_ENABLE_WORKFLOW_UI === "true"`.
+- Set `VITE_ENABLE_WORKFLOW_UI=true` in Cloudflare Pages **Preview only**. Production feature configuration was not changed; production auto-deployments remain disabled.
+- Code commit: `17207206a61253cc6a4faae68e6a738abbcd0c60`.
+- Cloudflare started a new preview deployment for this commit. Build/deploy completion and signed-in browser acceptance remain pending.
+- Next: confirm the preview deployment succeeds, then test owner/admin create, edit, duplicate, enable/disable; member/viewer read-only access; and loading, empty, success and error states. Keep the feature disabled in Production. Do not close Stage 5.2 or start Stage 5.3 until these checks pass.
+
+
+### Stage 5.2 — visual workflow builder and consolidated acceptance — 2026-12-20
+
+- Replaced the raw JSON definition textarea in `src/components/WorkflowManager.tsx` with a guided visual builder for workflow name/description, the supported `lead.created` trigger, ordered `event.emit` steps, and `approval.request` steps.
+- Added workflow inventory counts, clearer enabled/disabled state, refresh, responsive workflow cards, action removal/type switching, validation, and explicit save-as-disabled behavior.
+- Create, edit, duplicate, enable and disable continue to use the authenticated, tenant-scoped `workflow-definitions` API. Edit and toggle operations retain optimistic version checks. Editing saves a new disabled version to prevent an unreviewed definition from executing.
+- Only the currently implemented `lead.created` trigger is offered. Other domain events must not be selectable until their publication and dispatch paths are implemented and verified.
+- Removed the duplicate Workflows route branch in `src/App.tsx`; the page now has one feature-flagged manager route and one disabled-state fallback.
+- Added `supabase/tests/assert_workflow_manager_ui.mjs` and wired it into CI. CI now also runs on pushes to `fix/auth-public-entry-google-callback`.
+- The existing hosted production workflow API acceptance remains passed (12 checks), and the live Supabase migration history confirms `stage5_trusted_lead_event_dispatch` and `stage5_2_service_role_scoped_grants` are applied to project `csprkdsiqbgvcuuiezsb`.
+- No Production frontend deployment, branch merge, or PR retargeting was performed. The workflow UI remains Preview-only.
+- **Remaining Stage 5.2 gate:** run the automated checks on this latest commit, then complete signed-in Preview browser acceptance for owner/admin create/edit/duplicate/enable/disable, member/viewer read-only access, and loading/empty/error/success states. Stage 5.3 remains blocked until those checks pass.
+
+
+### Stage 5.2 — visual builder Preview deployment and CI verification — 2026-12-20
+
+- Latest implementation commit: `94a2f97221e81a901ccfeb8b4eba9757ee61d642`.
+- Cloudflare Pages Preview deployment `b9a77841` completed successfully. The deployment build ran `tsc --noEmit && vite build`, transformed 1,623 modules, and published successfully at https://b9a77841.meridian-preview-ea9.pages.dev.
+- GitHub Actions run [50631684355](https://github.com/ziroq/Meridian-os/actions/runs/50631684355): the build job passed, including the new WorkflowManager UI contract test, workflow API security contract, 12 runtime API tests, Deno checks, TypeScript check and Vite production build. The isolated local Supabase Auth integration log reports PASS for owner/admin/member/viewer/non-member and version-conflict checks; final job completion was still pending at the last status read.
+- Read-only Cloudflare inspection found `VITE_ENABLE_WORKFLOW_UI=true` in the Production environment configuration. The current `main` branch does not contain the WorkflowManager import/component, and Production auto-deployments remain disabled, so the new Stage 5.2 UI has not been deployed to Production. No Production configuration or deployment was changed. Before any future Production deployment, review and explicitly set the intended flag value.
+- **Still open:** authenticated browser acceptance of the new Preview UI. Browser control is not available from this originating chat context, so this final UI check must be performed from the signed-in Preview session. Stage 5.2 remains open until that check passes.
+
+
+### Stage 5.2 — operational workflow slice implementation — 2026-12-20
+
+- Added additive migration `20261220145740_stage5_2_operational_task_actions_and_approval_decisions`: tenant-scoped `workflow_action_executions`, a transactionally idempotent `create_workflow_task_action` function, and an owner/admin-guarded `decide_workflow_approval` function. The approval function atomically resumes approved runs by enqueueing one idempotent resume job; rejected approvals cancel the waiting run; expired approvals mark the run failed. An automatic expiry sweep now runs at the start of each worker cycle.
+- Applied the migration to the connected Supabase project successfully. A second additive migration `20261220150045_stage5_2_include_customer_on_lead_event` was applied so lead-created events carry their existing customer link when present. A third additive migration `20261220150343_stage5_2_expire_pending_approvals` adds the automatic expiry sweep; the worker was redeployed as version 9 to invoke it on each cycle.
+- Deployed `process-jobs` Edge Function version 8 with `task.create` support. Task execution records the created task ID and uses the database idempotency key so worker retries do not create duplicate tasks.
+- Deployed `workflow-definitions` Edge Function version 2. Its tenant-scoped GET now returns definitions, recent runs, approval requests and recent queue jobs; its owner/admin approval decision route calls the guarded database function.
+- Expanded the visual WorkflowManager with task-create configuration, optional lead-owner assignment/customer linking, recent workflow runs and step results, an approval inbox with approve/reject actions, and queue health/failure summaries.
+- Added UI/API/worker contract checks to CI. A first Preview build caught an invalid literal newline in the new component state declarations; corrected it before the next build. The first corrected Preview build was still running at the time of this log update.
+- Executed a transaction-only QA script against the existing QA workspace to verify repeated task action calls return the same task and approved approvals enqueue a resume job. The script ended with ROLLBACK; no QA task, workflow run, approval or queue job was retained.
+- **Not yet closed:** final Preview build and CI completion, signed-in browser acceptance for owner/admin/member/viewer, end-to-end worker execution against a real lead-created event, full worker-level rejection/expiry/tenant-isolation automated tests, and migration-history reconciliation. No Production frontend deployment, branch merge or PR merge was performed.
+
+
+### Stage 5.2 — Preview build and CI follow-up — 2026-12-20
+
+- Cloudflare Pages Preview deployment `cc0af6a7` completed successfully for frontend commit `43449b3dffca2838c539536e6e230b776679daf2`. Cloudflare build ran `tsc --noEmit && vite build` and published the assets successfully.
+- The deployed Preview includes the task-create builder, recent run history, approval inbox/decisions and queue health panel. Preview environment has `VITE_ENABLE_WORKFLOW_UI=true`; Production frontend deployment/configuration remains untouched.
+- GitHub Actions build job for commit `49268ea253ab036d5d01f404c410b785a086b6e4` completed successfully, including API security contract, UI contract, worker contract, Deno type-check, runtime API tests, acceptance-script type checks and frontend build. The separate isolated Supabase Auth integration job was still running at the last status check.
+- The live Supabase project confirms the action execution table and task/approval/expiry functions exist. Transaction-only QA verified lead-created dispatch to workflow run/job, idempotent task creation, approval approval/resume, rejection/cancellation and expiry/failure. Each QA transaction was rolled back; no test business records remain.
+- Edge Function versions verified active: `workflow-definitions` v2 and `process-jobs` v9.
+- **Remaining before Stage 5.3:** signed-in browser acceptance of the Preview panel and role permissions; final isolated Auth integration job completion; full migration-baseline reconciliation; and broader worker-level failure/retry/tenant-isolation acceptance. No Production frontend deployment or merge has occurred.
+
+
+## 2026-12-21 — Workflow feature deferred
+
+- Decision: remove the unfinished Workflows feature from the customer-facing application and stop treating Stage 5.2 as a release blocker.
+- Frontend removal: Workflows navigation, route branch, WorkflowManager import and UI component are removed from the active business application.
+- CI adjustment: remove frontend workflow-manager/route UI contract checks because that interface is no longer part of the current release.
+- Preserved intentionally: existing workflow database tables, migrations, Edge Functions, queue worker and backend tests remain in the repository/Supabase as dormant infrastructure. No destructive database migration or production data deletion was performed.
+- Product status: workflow automation is not offered to clients and must not be described as available. Stage 5 is deferred for a future redesign.
+- Next active stage: Stage 6 — Demand Engine. Build and verify lead capture, source attribution, qualification/status, assignment and follow-up history before proceeding to Stage 7.
+- Release caution: this branch change is not a production release. Verify CI and the Cloudflare preview before any merge or production deployment.
+
+
+## 2026-12-21 — Stage 6.1 lead capture hardening
+
+### Product and UI boundary
+- The signed-in application already contains the **Demand** navigation item and lead-capture form in `src/App.tsx`. Stage 6.1 hardens this existing interface; it does not create a second Demand screen.
+- The form captures full name, optional email and phone, source, and notes. New leads are assigned to the signed-in user and start with status `new`.
+- The Demand page reads tenant-scoped leads and shows the exact workspace lead total from `workspace_record_counts`. New-lead and source metrics are explicitly labelled as being calculated from the latest 100 displayed leads.
+
+### Frontend hardening committed on `fix/auth-public-entry-google-callback`
+- Added client-side validation aligned with database constraints: name 2–160 characters, valid optional email up to 254 characters, phone up to 40 characters, source up to 80 characters and notes up to 4,000 characters.
+- Added a synchronous submission lock and a stable per-submission UUID. Lead writes use conflict-safe upsert against the organisation/request key, so retrying after an uncertain response cannot create a second lead.
+- Added `try/catch/finally` error recovery so saving state and submission lock are always released.
+- Dashboard reads now catch rejected requests, report individual query failures, clear loading state reliably and discard stale responses after a workspace switch. Workspace-specific records are cleared when changing workspaces so previous-tenant data is not left visible while the next workspace loads.
+
+### Database hardening prepared
+- Added migration `20261221120000_stage6_1_lead_capture_hardening.sql`.
+- Adds `capture_request_id` and a unique organisation/request index for idempotent capture.
+- Adds database constraints for lead name, email, phone, source and notes, so browser validation is not the only validation boundary.
+- Adds a fixed-search-path SECURITY DEFINER membership helper. Lead inserts are restricted to owner/admin/member roles; creator identity must equal `auth.uid()`, and the initial owner can only be the signed-in user.
+- Existing organisation-member SELECT access is preserved, including viewer read access. Lead UPDATE and DELETE are intentionally denied for all browser roles until their lifecycle and ownership contracts are implemented in later Demand milestones.
+- **Migration status:** applied successfully to the connected Supabase project as migration version `20261221222749` (`stage6_1_lead_capture_hardening`). No lead records were inserted or changed.
+
+### Automated and live-schema validation
+- Added a source-contract test for the Demand route, form wiring, validation, submission lock, idempotency, exact count usage and least-privilege database policies.
+- Added a disposable PostgreSQL 17 CI job that applies the migration to a synthetic schema and tests owner/member insert, viewer insert/update/delete denial, cross-tenant read/write denial, creator spoofing denial, field constraints and duplicate request idempotency.
+- Latest branch-head GitHub Actions run [50914282730](https://github.com/ziroq/Meridian-os/actions/runs/50914282730) completed successfully. All three jobs passed: frontend/source-contract and TypeScript/Vite build, isolated Supabase Auth integration, and Stage 6.1 PostgreSQL security integration.
+- The earlier run [50913902790](https://github.com/ziroq/Meridian-os/actions/runs/50913902790) failed because it used an earlier source-contract revision. The assertion was corrected; latest branch-head run 50914282730 is green.
+- Live Supabase verification after migration confirms: `capture_request_id` exists as nullable UUID; the organisation/request unique index exists; all five new input constraints are validated; only the organisation-member SELECT and role-gated INSERT policies remain; `is_org_editor` is SECURITY DEFINER with an empty search_path, executable by authenticated and not anon; lead count remains zero.
+- Cloudflare Pages Preview deployment for commit `228b7fddfba69de182b947327a8147510655fed7` completed build and deploy successfully at [https://dd8af3db.meridian-preview-ea9.pages.dev](https://dd8af3db.meridian-preview-ea9.pages.dev). The branch alias is [https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev](https://fix-auth-public-entry-google.meridian-preview-ea9.pages.dev).
+- No Production frontend deployment, branch merge or PR merge was performed.
+
+### Remaining acceptance gate
+- Signed-in browser acceptance is still required because the connected browser session is unavailable in this chat. Use the Preview branch, sign in, open **Demand**, and verify a permitted member can create one synthetic lead, the record appears once, the workspace total increments once, and the form returns to its idle state. Then verify a viewer can read the list but cannot submit a lead.
+- Do not mark the whole Stage 6 Demand Engine complete until attribution, qualification/status management, assignment and follow-up history are implemented and verified.

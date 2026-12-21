@@ -32,6 +32,7 @@ function makeHarness(role: string | null, storedVersion = 1) {
     select(_columns: string) { return this; }
     eq(column: string, value: unknown) { this.filters[column] = value; return this; }
     order(_column: string, _options: unknown) { return this; }
+    limit(_count: number) { return this; }
     insert(values: Record<string, unknown>) { this.operation = "insert"; this.values = values; return this; }
     update(values: Record<string, unknown>) { this.operation = "update"; this.values = values; return this; }
     async maybeSingle() { return this.execute(true); }
