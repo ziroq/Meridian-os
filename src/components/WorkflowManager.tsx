@@ -238,7 +238,7 @@ export default function WorkflowManager({ organizationId, role }: Props) {
   }
 
   return (
-    <section className="mt-7 space-y-5">
+    <section data-testid="meridian-workflow-manager" className="mt-7 space-y-5">
       <div className="panel p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
