@@ -70,13 +70,7 @@ create policy leads_editors_insert on public.leads
     and (owner_user_id is null or owner_user_id = (select auth.uid()))
   );
 
-create policy leads_editors_update on public.leads
-  for update to authenticated
-  using (public.is_org_editor(organization_id))
-  with check (public.is_org_editor(organization_id));
-
-create policy leads_editors_delete on public.leads
-  for delete to authenticated
-  using (public.is_org_editor(organization_id));
+-- Lead editing and deletion are intentionally not exposed in Stage 6.1.
+-- They remain denied by RLS until their dedicated lifecycle/ownership contracts are implemented.
 
 commit;
