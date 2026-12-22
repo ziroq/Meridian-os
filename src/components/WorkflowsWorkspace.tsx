@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { CheckCircle2, LoaderCircle, PauseCircle, PlayCircle, Plus, Workflow, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Globe, LoaderCircle, ListChecks, PauseCircle, PlayCircle, Plus, ShieldQuestion, Workflow, XCircle } from "lucide-react";
 import WorkflowBuilder, { type Definition, type Step } from "./WorkflowBuilder";
 
 type Props = {
@@ -18,13 +18,39 @@ type DefinitionRow = {
   definition: Definition;
   created_at: string;
 };
-type Run = { id: string; workflow_id: string | null; status: string; last_error: string | null; created_at: string; finished_at: string | null };
+
+type CompletedStep = {
+  id: string;
+  type: string;
+  status: string;
+  http_status?: number;
+  task_id?: string;
+  duplicate?: boolean;
+};
+
+type Run = {
+  id: string;
+  workflow_id: string | null;
+  status: string;
+  last_error: string | null;
+  created_at: string;
+  finished_at: string | null;
+  output_snapshot: { completed_steps?: CompletedStep[]; waiting_step_index?: number } | null;
+};
+
 type Approval = { id: string; action_type: string; reason: string | null; expires_at: string | null; status: string; created_at: string };
 type Task = { id: string; title: string; status: string; priority: string; due_at: string | null; created_at: string };
 
 const runLabels: Record<string, string> = {
   queued: "Queued", running: "Running", waiting_approval: "Waiting for approval",
   succeeded: "Completed", failed: "Failed", cancelled: "Cancelled"
+};
+
+const stepLabels: Record<string, string> = {
+  "task.create": "Created a task",
+  "webhook.call": "Called a webhook",
+  "approval.request": "Approval granted",
+  "event.emit": "Recorded an event"
 };
 
 function stamp(value: string) {
@@ -35,6 +61,22 @@ function errorText(error: unknown) {
 }
 function lineageOf(row: DefinitionRow) {
   return row.definition.lineage ?? row.id;
+}
+
+function StepLine({ step }: { step: CompletedStep }) {
+  const icon = step.type === "webhook.call" ? <Globe size={13}/> : step.type === "approval.request" ? <ShieldQuestion size={13}/> : <ListChecks size={13}/>;
+  let detail = "";
+  if (step.type === "webhook.call" && step.http_status) detail = "Responded " + step.http_status;
+  if (step.type === "task.create") detail = step.duplicate ? "Already created earlier" : "New task";
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-3 py-2">
+      <div className="flex items-center gap-2 text-xs"><span className="text-accent-strong">{icon}</span>{stepLabels[step.type] ?? step.type}</div>
+      <div className="flex items-center gap-2">
+        {detail && <span className="text-[10px] text-muted">{detail}</span>}
+        <span className="rounded-full bg-surface-soft px-2 py-0.5 text-[10px] text-muted">{step.status === "succeeded" || step.status === "approved" ? "Done" : step.status}</span>
+      </div>
+    </div>
+  );
 }
 
 export default function WorkflowsWorkspace({ client, workspace, session }: Props) {
@@ -49,20 +91,21 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
   const [notice, setNotice] = useState("");
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editing, setEditing] = useState<DefinitionRow | null>(null);
+  const [openRunId, setOpenRunId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [defs, runRes, apprRes, taskRes] = await Promise.all([
         client.from("workflow_definitions").select("id,name,description,is_enabled,version,definition,created_at").eq("organization_id", workspace.id).order("version", { ascending: false }),
-        client.from("workflow_runs").select("id,workflow_id,status,last_error,created_at,finished_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(15),
+        client.from("workflow_runs").select("id,workflow_id,status,last_error,created_at,finished_at,output_snapshot").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(15),
         client.from("approvals").select("id,action_type,reason,expires_at,status,created_at").eq("organization_id", workspace.id).eq("status", "pending").order("created_at", { ascending: false }),
         client.from("tasks").select("id,title,status,priority,due_at,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(10)
       ]);
       const failure = defs.error ?? runRes.error ?? apprRes.error ?? taskRes.error;
       if (failure) setError(failure.message);
       setRows((defs.data ?? []) as unknown as DefinitionRow[]);
-      setRuns((runRes.data ?? []) as Run[]);
+      setRuns((runRes.data ?? []) as unknown as Run[]);
       setApprovals((apprRes.data ?? []) as Approval[]);
       setTasks((taskRes.data ?? []) as Task[]);
     } catch (cause) {
@@ -208,7 +251,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           <div>
             <p className="eyebrow">Automation</p>
             <h2 className="mt-1 font-display text-xl font-semibold">Your workflows</h2>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">Build a workflow step by step. When a new lead is captured, it runs the steps you set, usually within a minute.</p>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">Build a workflow on the canvas. When a new lead is captured, it runs the steps you set, usually within a minute.</p>
           </div>
           {canManage ? (
             <button onClick={openNew} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow</button>
@@ -272,16 +315,32 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           <p className="eyebrow">Run history</p>
           <h2 className="mt-1 font-display text-xl font-semibold">Recent runs</h2>
           <div className="mt-4 divide-y divide-line">
-            {runs.map(run => (
-              <div key={run.id} className="flex items-start justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold">{definitionName(run.workflow_id)}</p>
-                  <p className="mt-1 text-[10px] text-muted">{stamp(run.created_at)}</p>
-                  {run.last_error && <p className="mt-1 text-[10px] text-[#843E2C]">{run.last_error}</p>}
+            {runs.map(run => {
+              const isOpen = openRunId === run.id;
+              const steps = run.output_snapshot?.completed_steps ?? [];
+              return (
+                <div key={run.id} className="py-3">
+                  <button onClick={() => setOpenRunId(isOpen ? null : run.id)} className="flex w-full items-start justify-between gap-3 text-left">
+                    <div className="flex min-w-0 items-start gap-2">
+                      {isOpen ? <ChevronDown size={14} className="mt-0.5 shrink-0 text-muted"/> : <ChevronRight size={14} className="mt-0.5 shrink-0 text-muted"/>}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold">{definitionName(run.workflow_id)}</p>
+                        <p className="mt-1 text-[10px] text-muted">{stamp(run.created_at)}{steps.length ? " · " + steps.length + " step" + (steps.length === 1 ? "" : "s") + " done" : ""}</p>
+                        {run.last_error && <p className="mt-1 text-[10px] text-[#843E2C]">{run.last_error}</p>}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-surface-soft px-2.5 py-1 text-[10px] text-muted">{runLabels[run.status] ?? run.status}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="mt-3 space-y-2 pl-6">
+                      {steps.length ? steps.map((step, index) => <StepLine key={step.id + index} step={step}/>) : (
+                        <p className="text-[10px] text-muted">No steps have finished yet for this run.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <span className="shrink-0 rounded-full bg-surface-soft px-2.5 py-1 text-[10px] text-muted">{runLabels[run.status] ?? run.status}</span>
-              </div>
-            ))}
+              );
+            })}
             {!runs.length && <p className="py-6 text-center text-xs text-muted">No runs yet. A run appears each time a lead matches an active workflow.</p>}
           </div>
         </section>
