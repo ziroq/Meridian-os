@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Building2,
@@ -8,9 +8,13 @@ import {
   Wallet, Workflow, X
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import DemandWorkspace from "./components/DemandWorkspace";
+import WorkflowsWorkspace from "./components/WorkflowsWorkspace";
+import AutomationSummary from "./components/AutomationSummary";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
 type Customer = { id: string; name: string; email: string | null; lifecycle_status: string; created_at: string };
+type Lead = { id: string; full_name: string; email: string | null; phone: string | null; source: string | null; status: string; notes: string | null; created_at: string };
 type Invoice = { id: string; invoice_number: string; status: string; currency: string; total_amount: number; amount_paid: number; due_date: string | null; customers?: { name: string } | null };
 type AuditEvent = { id: string; action: string; entity_type: string | null; created_at: string; actor_user_id: string | null };
 
@@ -19,9 +23,9 @@ const nav = [
   { label: "Demand", icon: ArrowUpRight },
   { label: "Revenue & customers", icon: Users },
   { label: "Operations", icon: BriefcaseBusiness },
+  { label: "Workflows", icon: Workflow },
   { label: "Cash", icon: Wallet },
   { label: "Intelligence", icon: Activity },
-  { label: "Workflows", icon: Workflow },
   { label: "Integrations", icon: Plus },
   { label: "Team", icon: Building2 },
   { label: "Reports", icon: FileText },
@@ -33,9 +37,9 @@ const descriptions: Record<string, string> = {
   "Demand": "Capture demand and preserve the source of every opportunity.",
   "Revenue & customers": "Keep customer identity, opportunities and conversations connected.",
   "Operations": "Coordinate projects, milestones, tasks and delivery commitments.",
+  "Workflows": "Automate follow-up from new leads, with approvals and a full run history.",
   "Cash": "Track invoices, due dates, payments and receivables with evidence.",
   "Intelligence": "Surface exceptions from the records your team actually maintains.",
-  "Workflows": "Define controlled workflows with approvals and execution history.",
   "Integrations": "Connect external systems without surrendering control of your data.",
   "Team": "Manage workspace membership and access.",
   "Reports": "Review traceable operating measures from your connected records.",
@@ -54,6 +58,22 @@ function dateLabel(value: string | null) {
   if (!value) return "No due date";
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value + "T00:00:00"));
 }
+function validateLeadInput(input: { fullName: string; email: string; phone: string; source: string; notes: string }): string | null {
+  const fullName = input.fullName.trim();
+  const email = input.email.trim();
+  const phone = input.phone.trim();
+  const source = input.source.trim();
+  const notes = input.notes.trim();
+  if (fullName.length < 2 || fullName.length > 160) return "Enter a lead name between 2 and 160 characters.";
+  if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email))) return "Enter a valid email address (maximum 254 characters).";
+  if (phone.length > 40) return "Phone number must be 40 characters or fewer.";
+  if (source.length > 80) return "Lead source must be 80 characters or fewer.";
+  if (notes.length > 4000) return "Notes must be 4,000 characters or fewer.";
+  return null;
+}
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -70,12 +90,19 @@ export default function App() {
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [page, setPage] = useState("Overview");
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [activity, setActivity] = useState<AuditEvent[]>([]);
   const [recordCounts, setRecordCounts] = useState<{customer_count:number;lead_count:number;open_opportunity_count:number;active_project_count:number;open_task_count:number} | null>(null);
   const [cashSummary, setCashSummary] = useState<Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [showCustomerForm, setShowCustomerForm] = useState(false);
+  const [showLeadForm, setShowLeadForm] = useState(false);
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [leadSource, setLeadSource] = useState("website");
+  const [leadNotes, setLeadNotes] = useState("");
   const [showInvoiceForm, setShowInvoiceForm] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -85,6 +112,10 @@ export default function App() {
   const [invoiceDue, setInvoiceDue] = useState("");
   const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  const leadSubmitLockRef = useRef(false);
+  const leadCaptureRequestIdRef = useRef(crypto.randomUUID());
+  const dashboardRequestRef = useRef(0);
+  const loadedWorkspaceIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
@@ -113,26 +144,56 @@ export default function App() {
   useEffect(() => { if (session) void loadWorkspaces(); else { setWorkspaces([]); setWorkspace(null); } }, [session, loadWorkspaces]);
 
   const loadDashboard = useCallback(async () => {
-    if (!supabase || !workspace) return;
-    setLoadingData(true); setError("");
-    const [customerResult, invoiceResult, activityResult, countsResult, cashResult] = await Promise.all([
-      supabase.from("customers").select("id,name,email,lifecycle_status,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
-      supabase.from("invoices").select("id,invoice_number,status,currency,total_amount,amount_paid,due_date,customers(name)").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
-      supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
-      supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id }),
-      supabase.rpc("workspace_cash_summary", { p_organization_id: workspace.id })
-    ]);
-    if (customerResult.error) setError(customerResult.error.message);
-    else setCustomers((customerResult.data ?? []) as Customer[]);
-    if (invoiceResult.error) setError(invoiceResult.error.message);
-    else setInvoices((invoiceResult.data ?? []) as unknown as Invoice[]);
-    if (activityResult.error) setError(activityResult.error.message);
-    else setActivity((activityResult.data ?? []) as AuditEvent[]);
-    if (countsResult.error) setError(countsResult.error.message);
-    else setRecordCounts(countsResult.data?.[0] ?? null);
-    if (cashResult.error) setError(cashResult.error.message);
-    else setCashSummary((cashResult.data ?? []) as Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>);
-    setLoadingData(false);
+    const requestId = ++dashboardRequestRef.current;
+    if (!supabase || !workspace) {
+      setCustomers([]); setLeads([]); setInvoices([]); setActivity([]);
+      setRecordCounts(null); setCashSummary([]); setLoadingData(false);
+      loadedWorkspaceIdRef.current = null;
+      return;
+    }
+    if (loadedWorkspaceIdRef.current !== workspace.id) {
+      setCustomers([]); setLeads([]); setInvoices([]); setActivity([]);
+      setRecordCounts(null); setCashSummary([]);
+      loadedWorkspaceIdRef.current = workspace.id;
+    }
+    setLoadingData(true);
+    setError("");
+    try {
+      const [customerResult, leadResult, invoiceResult, activityResult, countsResult, cashResult] = await Promise.all([
+        supabase.from("customers").select("id,name,email,lifecycle_status,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
+        supabase.from("leads").select("id,full_name,email,phone,source,status,notes,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("invoices").select("id,invoice_number,status,currency,total_amount,amount_paid,due_date,customers(name)").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("audit_logs").select("id,action,entity_type,created_at,actor_user_id").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(8),
+        supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id }),
+        supabase.rpc("workspace_cash_summary", { p_organization_id: workspace.id })
+      ]);
+      if (requestId !== dashboardRequestRef.current) return;
+      const failures = [
+        customerResult.error && `Customers: ${customerResult.error.message}`,
+        leadResult.error && `Leads: ${leadResult.error.message}`,
+        invoiceResult.error && `Invoices: ${invoiceResult.error.message}`,
+        activityResult.error && `Activity: ${activityResult.error.message}`,
+        countsResult.error && `Workspace counts: ${countsResult.error.message}`,
+        cashResult.error && `Cash summary: ${cashResult.error.message}`
+      ].filter(Boolean);
+      if (customerResult.error) setCustomers([]);
+      else setCustomers((customerResult.data ?? []) as Customer[]);
+      if (leadResult.error) setLeads([]);
+      else setLeads((leadResult.data ?? []) as Lead[]);
+      if (invoiceResult.error) setInvoices([]);
+      else setInvoices((invoiceResult.data ?? []) as unknown as Invoice[]);
+      if (activityResult.error) setActivity([]);
+      else setActivity((activityResult.data ?? []) as AuditEvent[]);
+      if (countsResult.error) setRecordCounts(null);
+      else setRecordCounts(countsResult.data?.[0] ?? null);
+      if (cashResult.error) setCashSummary([]);
+      else setCashSummary((cashResult.data ?? []) as Array<{currency:string;open_invoice_count:number;overdue_invoice_count:number;outstanding_amount:number}>);
+      if (failures.length) setError(`Some workspace data could not be loaded. ${failures.join(" · ")}`);
+    } catch (cause) {
+      if (requestId === dashboardRequestRef.current) setError(errorMessage(cause));
+    } finally {
+      if (requestId === dashboardRequestRef.current) setLoadingData(false);
+    }
   }, [workspace?.id]);
 
   useEffect(() => { void loadDashboard(); }, [loadDashboard]);
@@ -164,6 +225,45 @@ export default function App() {
     setWorkspaceName("");
     await loadWorkspaces();
     setLoadingWorkspace(false);
+  }
+
+  async function addLead(event: FormEvent) {
+    event.preventDefault();
+    if (leadSubmitLockRef.current || !supabase || !workspace || !session) return;
+    const validationError = validateLeadInput({
+      fullName: leadName, email: leadEmail, phone: leadPhone, source: leadSource, notes: leadNotes
+    });
+    if (validationError) { setError(validationError); return; }
+    leadSubmitLockRef.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const { error: insertError } = await supabase.from("leads").upsert({
+        organization_id: workspace.id,
+        capture_request_id: leadCaptureRequestIdRef.current,
+        full_name: leadName.trim(),
+        email: leadEmail.trim() || null,
+        phone: leadPhone.trim() || null,
+        source: leadSource.trim() || null,
+        status: "new",
+        notes: leadNotes.trim() || null,
+        owner_user_id: session.user.id,
+        created_by: session.user.id
+      }, { onConflict: "organization_id,capture_request_id", ignoreDuplicates: true });
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
+      leadCaptureRequestIdRef.current = crypto.randomUUID();
+      setLeadName(""); setLeadEmail(""); setLeadPhone(""); setLeadSource("website"); setLeadNotes("");
+      setShowLeadForm(false);
+      await loadDashboard();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      leadSubmitLockRef.current = false;
+      setSaving(false);
+    }
   }
 
   async function addCustomer(event: FormEvent) {
@@ -200,6 +300,8 @@ export default function App() {
     balances: Object.fromEntries(cashSummary.filter(item => Number(item.open_invoice_count) > 0).map(item => [item.currency, Number(item.outstanding_amount)]))
   }), [recordCounts, cashSummary]);
 
+  const activePage = page.toLowerCase();
+
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen label="Connecting securely to Meridian…" />;
   if (!session) return <AuthScreen mode={authMode} setMode={setAuthMode} email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} error={error} message={message} onSubmit={submitAuth} />;
@@ -220,7 +322,7 @@ export default function App() {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-muted">Workspace</p>
-        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label);setMobileNav(false);}} className={"nav-item "+(page===item.label?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
+        <div className="space-y-1">{nav.map(item => { const Icon=item.icon; return <button key={item.label} onClick={() => {setPage(item.label);setMobileNav(false);}} className={"nav-item "+(activePage===item.label.toLowerCase()?"nav-item-active":"")}><Icon size={16}/><span>{item.label}</span></button>; })}</div>
       </nav>
       <div className="border-t border-line p-3">
         <div className="rounded-xl bg-surface-soft p-3"><div className="flex items-center gap-2 text-accent-strong"><ShieldCheck size={15}/><span className="text-[11px] font-semibold">Evidence first</span></div><p className="mt-1 text-[10px] leading-4 text-muted">Metrics come from your workspace records. No activity is fabricated.</p></div>
@@ -243,6 +345,34 @@ export default function App() {
           {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
+          ) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Demand-legacy" ? (
+            <>
+              <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                <Metric label="Total leads" value={String(recordCounts?.lead_count ?? leads.length)} note={recordCounts ? "All records in this workspace" : "Loaded records; total unavailable"} icon={<Users size={16}/>}/>
+                <Metric label="New leads" value={String(leads.filter(lead=>lead.status==="new").length)} note="Among the latest 100 records" icon={<ArrowUpRight size={16}/>}/>
+                <Metric label="Lead sources" value={String(new Set(leads.map(lead=>lead.source).filter(Boolean)).size)} note="Sources in the latest 100 records" icon={<Activity size={16}/>}/>
+              </div>
+              <section className="panel mt-5 p-5">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div><p className="eyebrow">Demand capture</p><h2 className="mt-1 font-display text-xl font-semibold">Lead pipeline</h2><p className="mt-1 text-xs text-muted">Capture every prospect with its source, owner and follow-up context.</p></div>
+                  <button onClick={()=>setShowLeadForm(v=>!v)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Add lead</button>
+                </div>
+                {showLeadForm && <form onSubmit={addLead} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2">
+                  <label className="text-[11px] font-medium">Full name<input required minLength={2} maxLength={160} value={leadName} onChange={e=>setLeadName(e.target.value)} placeholder="Prospect name" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+                  <label className="text-[11px] font-medium">Email<input type="email" maxLength={254} value={leadEmail} onChange={e=>setLeadEmail(e.target.value)} placeholder="name@company.com" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+                  <label className="text-[11px] font-medium">Phone<input maxLength={40} value={leadPhone} onChange={e=>setLeadPhone(e.target.value)} placeholder="Phone number" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+                  <label className="text-[11px] font-medium">Lead source<select value={leadSource} onChange={e=>setLeadSource(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"><option value="website">Website</option><option value="referral">Referral</option><option value="social">Social media</option><option value="outbound">Outbound</option><option value="advertising">Advertising</option><option value="event">Event</option><option value="other">Other</option></select></label>
+                  <label className="text-[11px] font-medium sm:col-span-2">Context / notes<textarea maxLength={4000} rows={3} value={leadNotes} onChange={e=>setLeadNotes(e.target.value)} placeholder="What did this prospect ask for? Any useful context for the next interaction?" className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
+                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving || leadName.trim().length < 2} className="rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save lead"}</button><button type="button" onClick={()=>setShowLeadForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button></div>
+                </form>}
+                <div className="mt-5 overflow-x-auto">
+                  <table className="w-full min-w-[620px] text-left">
+                    <thead><tr className="border-b border-line text-[10px] uppercase tracking-wider text-muted"><th className="py-3 pr-3 font-semibold">Prospect</th><th className="py-3 pr-3 font-semibold">Source</th><th className="py-3 pr-3 font-semibold">Status</th><th className="py-3 pr-3 font-semibold">Added</th></tr></thead>
+                    <tbody className="divide-y divide-line">{leads.map(lead=><tr key={lead.id}><td className="py-3 pr-3"><p className="text-xs font-semibold">{lead.full_name}</p><p className="mt-1 text-[10px] text-muted">{lead.email||lead.phone||"No contact details"}</p></td><td className="py-3 pr-3 text-xs capitalize">{(lead.source||"unknown").replaceAll("_"," ")}</td><td className="py-3 pr-3"><span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] capitalize text-muted">{lead.status.replaceAll("_"," ")}</span></td><td className="py-3 pr-3 text-[10px] text-muted">{new Date(lead.created_at).toLocaleDateString()}</td></tr>)}{!leads.length&&<tr><td colSpan={4}><Empty text={loadingData?"Loading leads…":"No leads captured yet. Add your first prospect to start building the demand pipeline."}/></td></tr>}</tbody>
+                  </table>
+                </div>
+              </section>
+            </>
           ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
             <>
               <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
@@ -252,6 +382,7 @@ export default function App() {
                 <Metric label="Overdue invoices" value={String(metrics.overdue)} note="Due date has passed; balance remains" icon={<ArrowDownRight size={16}/>}/>
                 <Metric label="Cash outstanding" value={Object.entries(metrics.balances).length ? Object.entries(metrics.balances).map(([c,v])=>money(v,c)).join(" · ") : money(0,workspace.default_currency)} note="Outstanding balances, grouped by currency" icon={<Wallet size={16}/>}/>
               </div>
+              {page==="Overview" && <AutomationSummary client={supabase!} workspaceId={workspace.id} />}
               <div className="mt-7 grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
                 <section className="panel p-5"><div className="flex items-center justify-between"><div><p className="eyebrow">Customer records</p><h2 className="mt-1 font-display text-xl font-semibold">Recent customers</h2></div><button onClick={()=>setShowCustomerForm(v=>!v)} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Add customer</button></div>
                   {showCustomerForm && <form onSubmit={addCustomer} className="mt-4 grid gap-2 rounded-xl bg-surface-soft p-3 sm:grid-cols-2"><input required value={customerName} onChange={e=>setCustomerName(e.target.value)} placeholder="Customer name" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/><input type="email" value={customerEmail} onChange={e=>setCustomerEmail(e.target.value)} placeholder="Email (optional)" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/><button disabled={saving} className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save customer"}</button></form>}
@@ -265,7 +396,7 @@ export default function App() {
               <section className="panel mt-4 p-5"><div className="flex items-center gap-2"><Activity size={15} className="text-accent-strong"/><h2 className="font-display text-lg font-semibold">Business activity</h2></div><div className="mt-3 divide-y divide-line">{activity.map(item=><div key={item.id} className="flex items-center justify-between gap-3 py-2.5"><span className="text-xs">{item.action} · {item.entity_type ?? "record"}</span><span className="shrink-0 text-[10px] text-muted">{new Date(item.created_at).toLocaleString()}</span></div>)}{!activity.length && <Empty text="Database audit history will appear here as your team creates or updates records."/>}</div></section>
             </>
           ) : (
-            <section className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Workflow size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">{page} foundation</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{descriptions[page]} The shared data model, organisation boundary, audit history, event records, workflow definitions, approvals and durable job queue are established. This module is not marked operational until its complete user workflow and failure handling are implemented.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Foundation status</p><p className="mt-1 text-[11px] text-muted">Data and security foundation implemented; feature workflow not yet released.</p></div></section>
+            <section data-testid="meridian-unhandled-page" data-page={activePage} className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Activity size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">Page unavailable</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">Meridian could not match this navigation item to an implemented page. This is a routing issue, not a workflow feature-status message.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Route diagnostics</p><p className="mt-1 text-[11px] text-muted">Received page: {JSON.stringify(page)}</p><p className="mt-1 text-[11px] text-muted">Normalized route: {JSON.stringify(activePage)}</p></div></section>
           )}
           <footer className="mt-10 flex justify-between border-t border-line pt-4 text-[10px] text-muted"><span>Meridian · Business Execution OS</span><span>{loadingData?"Syncing records…":"Connected workspace"}</span></footer>
         </main>
@@ -280,7 +411,7 @@ function Metric({label,value,note,icon}:{label:string;value:string;note:string;i
 function Empty({text}:{text:string}) { return <div className="py-7 text-center text-xs leading-5 text-muted">{text}</div>; }
 function LoadingScreen({label}:{label:string}) { return <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted"><LoaderCircle className="mr-3 animate-spin" size={18}/>{label}</div>; }
 function ConfigurationScreen() {
-  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-lg p-7"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian setup</p><h1 className="mt-2 font-display text-3xl font-semibold">Connect your workspace.</h1><p className="mt-3 text-xs leading-6 text-muted">The application is built, but this deployment has not been given its public Supabase connection settings. Add these two environment variables in your local <code>.env</code> file and Netlify site configuration, then redeploy.</p><div className="mt-5 rounded-xl bg-surface-soft p-4 font-mono text-xs leading-7"><p>VITE_SUPABASE_URL=…</p><p>VITE_SUPABASE_PUBLISHABLE_KEY=…</p></div><p className="mt-4 text-[11px] text-muted">Use the publishable key only. Never place a service-role or secret key in a browser environment variable.</p></div></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-lg p-7"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian setup</p><h1 className="mt-2 font-display text-3xl font-semibold">Connect your workspace.</h1><p className="mt-3 text-xs leading-6 text-muted">The application is built, but this deployment has not been given its public Supabase connection settings. Add these two environment variables in your local <code>.env</code> file and Cloudflare Pages project settings for both Production and Preview, then redeploy.</p><div className="mt-5 rounded-xl bg-surface-soft p-4 font-mono text-xs leading-7"><p>VITE_SUPABASE_URL=…</p><p>VITE_SUPABASE_PUBLISHABLE_KEY=…</p></div><p className="mt-4 text-[11px] text-muted">Use the publishable key only. Never place a service-role or secret key in a browser environment variable.</p></div></div>;
 }
 function AuthScreen(props:{mode:"signin"|"signup";setMode:(mode:"signin"|"signup")=>void;email:string;setEmail:(value:string)=>void;password:string;setPassword:(value:string)=>void;busy:boolean;error:string;message:string;onSubmit:(event:FormEvent)=>void}) {
   return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-md p-7 sm:p-8"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian · Business execution OS</p><h1 className="mt-2 font-display text-3xl font-semibold">{props.mode==="signup"?"Create your account":"Welcome back"}</h1><p className="mt-2 text-xs leading-5 text-muted">One secure identity for your business workspaces.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] p-3 text-xs text-[#843E2C]">{props.error}</p>}{props.message&&<p role="status" className="mt-4 rounded-lg bg-surface-soft p-3 text-xs text-ink">{props.message}</p>}<form onSubmit={props.onSubmit} className="mt-5 space-y-3"><label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={props.email} onChange={e=>props.setEmail(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={props.mode==="signup"?"new-password":"current-password"} value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{props.busy?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {props.mode==="signup"?"Create account":"Sign in"}</button></form><button onClick={()=>props.setMode(props.mode==="signup"?"signin":"signup")} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{props.mode==="signup"?"Already registered? Sign in":"Need an account? Create one"}</button><p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><ShieldCheck size={13}/>Secured by Supabase Auth and database row-level security</p></div></div>;

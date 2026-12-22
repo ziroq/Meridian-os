@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, recovery/schema-baseline-reconstruction, fix/auth-public-entry-google-callback, stage6-demand-operational]
   pull_request:
-    branches: [main]
+    branches: [main, fix/auth-public-entry-google-callback]
   workflow_dispatch:
 
 permissions:
@@ -25,5 +25,152 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Workflow API security contract
+        run: node supabase/tests/assert_workflow_definitions_api.mjs
+
+      - name: Workflow worker contract
+        run: node supabase/tests/assert_worker_snapshot.mjs
+
+      - name: Lead capture source contract
+        run: node supabase/tests/assert_lead_capture.mjs
+
+      - name: Stage 6 Demand workspace contract
+        run: node supabase/tests/assert_stage6_demand.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check workflow definitions API
+        run: deno check supabase/functions/workflow-definitions/index.ts
+
+      - name: Runtime-test workflow definitions API
+        run: deno test --no-check --allow-net supabase/tests/workflow_definitions_runtime_test.ts
+
+      - name: Type-check guarded live acceptance script
+        run: deno check scripts/stage5-2-live-smoke.ts
+
+      - name: Type-check guarded production acceptance runner
+        run: deno check scripts/stage5-2-production-acceptance.ts
+
       - name: Typecheck and build
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
         run: npm run build
+
+  workflow-auth-integration:
+    name: Workflow API — isolated Supabase Auth integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Create disposable local Supabase project
+        shell: bash
+        run: |
+          mkdir -p /tmp/meridian-auth-integration/supabase/migrations
+          cat > /tmp/meridian-auth-integration/supabase/config.toml <<'TOML'
+          project_id = "meridian-auth-integration"
+
+          [api]
+          enabled = true
+          port = 54321
+          schemas = ["public", "graphql_public"]
+          extra_search_path = ["public", "extensions"]
+          max_rows = 1000
+
+          [db]
+          port = 54322
+          shadow_port = 54320
+          major_version = 17
+
+          [auth]
+          enabled = true
+          site_url = "http://127.0.0.1:3000"
+          additional_redirect_urls = ["http://127.0.0.1:3000"]
+          enable_signup = true
+          jwt_expiry = 3600
+
+          [auth.email]
+          enable_signup = true
+          double_confirm_changes = true
+          enable_confirmations = false
+          secure_password_change = false
+          TOML
+          cd /tmp/meridian-auth-integration
+          supabase start -x studio,storage-api,imgproxy,mailpit,vector,logflare,postgres-meta,supavisor
+
+      - name: Apply minimal isolated schema and run real Auth/API tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env --workdir /tmp/meridian-auth-integration)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/workflow_auth_integration_fixture.sql
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            deno run --allow-net --allow-env scripts/workflow-auth-integration.ts
+
+  lead-capture-postgres:
+    name: Stage 6.1 — PostgreSQL lead security integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meridian_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meridian_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply isolated lead schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_fixture.sql
+
+      - name: Apply Stage 6.1 lead hardening migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_stage6_1_lead_capture_hardening.sql
+
+      - name: Verify lead security, tenant isolation, validation and idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_1_lead_security_assertions.sql
+
+      - name: Apply Stage 6 lifecycle and interaction-history migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql
+
+      - name: Move editor helper into private schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221235000_stage6_private_editor_helper.sql
+
+      - name: Verify Stage 6 lifecycle, assignment, reminders and immutable contact history
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/tests/stage6_demand_lifecycle_assertions.sql
