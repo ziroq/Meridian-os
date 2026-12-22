@@ -1,7 +1,7 @@
-import type { FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { CheckCircle2, LoaderCircle, PauseCircle, PlayCircle, Plus, Workflow, XCircle } from "lucide-react";
+import WorkflowBuilder, { type Definition, type Step } from "./WorkflowBuilder";
 
 type Props = {
   client: SupabaseClient;
@@ -9,20 +9,19 @@ type Props = {
   session: Session;
 };
 
-type Definition = {
+type DefinitionRow = {
   id: string;
   name: string;
   description: string | null;
   is_enabled: boolean;
   version: number;
-  definition: { trigger?: { event_type?: string }; steps?: Array<{ id?: string; type?: string }> };
+  definition: Definition;
   created_at: string;
 };
 type Run = { id: string; workflow_id: string | null; status: string; last_error: string | null; created_at: string; finished_at: string | null };
 type Approval = { id: string; action_type: string; reason: string | null; expires_at: string | null; status: string; created_at: string };
 type Task = { id: string; title: string; status: string; priority: string; due_at: string | null; created_at: string };
 
-const priorities = ["low", "normal", "high", "urgent"];
 const runLabels: Record<string, string> = {
   queued: "Queued", running: "Running", waiting_approval: "Waiting for approval",
   succeeded: "Completed", failed: "Failed", cancelled: "Cancelled"
@@ -34,10 +33,13 @@ function stamp(value: string) {
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
+function lineageOf(row: DefinitionRow) {
+  return row.definition.lineage ?? row.id;
+}
 
 export default function WorkflowsWorkspace({ client, workspace, session }: Props) {
   const canManage = workspace.role === "owner" || workspace.role === "admin";
-  const [definitions, setDefinitions] = useState<Definition[]>([]);
+  const [rows, setRows] = useState<DefinitionRow[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -45,28 +47,21 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [taskTitle, setTaskTitle] = useState("Follow up with new lead");
-  const [taskDescription, setTaskDescription] = useState("");
-  const [priority, setPriority] = useState("normal");
-  const [assignToOwner, setAssignToOwner] = useState(true);
-  const [needsApproval, setNeedsApproval] = useState(false);
-  const [approvalReason, setApprovalReason] = useState("Confirm this lead should receive follow-up.");
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [editing, setEditing] = useState<DefinitionRow | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [defs, runRes, apprRes, taskRes] = await Promise.all([
-        client.from("workflow_definitions").select("id,name,description,is_enabled,version,definition,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
+        client.from("workflow_definitions").select("id,name,description,is_enabled,version,definition,created_at").eq("organization_id", workspace.id).order("version", { ascending: false }),
         client.from("workflow_runs").select("id,workflow_id,status,last_error,created_at,finished_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(15),
         client.from("approvals").select("id,action_type,reason,expires_at,status,created_at").eq("organization_id", workspace.id).eq("status", "pending").order("created_at", { ascending: false }),
         client.from("tasks").select("id,title,status,priority,due_at,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(10)
       ]);
       const failure = defs.error ?? runRes.error ?? apprRes.error ?? taskRes.error;
       if (failure) setError(failure.message);
-      setDefinitions((defs.data ?? []) as unknown as Definition[]);
+      setRows((defs.data ?? []) as unknown as DefinitionRow[]);
       setRuns((runRes.data ?? []) as Run[]);
       setApprovals((apprRes.data ?? []) as Approval[]);
       setTasks((taskRes.data ?? []) as Task[]);
@@ -79,58 +74,101 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
 
   useEffect(() => { void load(); }, [load]);
 
-  async function createWorkflow(event: FormEvent) {
-    event.preventDefault();
-    if (!canManage || name.trim().length < 2 || taskTitle.trim().length < 2) return;
-    const steps: Array<Record<string, unknown>> = [];
-    if (needsApproval) {
-      steps.push({
-        id: "approve-follow-up",
-        type: "approval.request",
-        reason: approvalReason.trim().slice(0, 2000) || "Approve follow-up task",
-        action_type: "workflow.lead_follow_up",
-        payload: {},
-        expires_in_seconds: 86400
-      });
-    }
-    steps.push({
-      id: "create-follow-up-task",
-      type: "task.create",
-      payload: {
-        title: taskTitle.trim().slice(0, 240),
-        description: taskDescription.trim().slice(0, 4000) || null,
-        priority,
-        assign_to_lead_owner: assignToOwner,
-        use_event_customer: false
-      }
-    });
-    setBusy(true); setError(""); setNotice("");
-    const { error: insertError } = await client.from("workflow_definitions").insert({
-      organization_id: workspace.id,
-      name: name.trim(),
-      description: description.trim() || null,
-      trigger_type: "event",
-      definition: { trigger: { event_type: "lead.created" }, steps },
-      is_enabled: true,
-      version: 1,
-      created_by: session.user.id
-    });
-    setBusy(false);
-    if (insertError) { setError(insertError.message); return; }
-    setName(""); setDescription(""); setShowForm(false);
-    setNotice("Workflow saved and switched on. New leads will now run it.");
-    await load();
+  // Show only the newest version of each workflow.
+  const latest: DefinitionRow[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = lineageOf(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    latest.push(row);
   }
 
-  async function toggleWorkflow(definition: Definition) {
+  const definitionName = (id: string | null) => rows.find(item => item.id === id)?.name ?? "Workflow";
+
+  function openNew() {
+    setEditing(null);
+    setBuilderOpen(true);
+    setError(""); setNotice("");
+  }
+  function openEdit(row: DefinitionRow) {
+    setEditing(row);
+    setBuilderOpen(true);
+    setError(""); setNotice("");
+  }
+
+  async function saveWorkflow(input: { name: string; description: string | null; steps: Step[] }) {
+    if (!canManage) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (!editing) {
+        const lineage = crypto.randomUUID();
+        const { error: insertError } = await client.from("workflow_definitions").insert({
+          organization_id: workspace.id,
+          name: input.name,
+          description: input.description,
+          trigger_type: "event",
+          definition: { trigger: { event_type: "lead.created" }, steps: input.steps, lineage },
+          is_enabled: true,
+          version: 1,
+          created_by: session.user.id
+        });
+        if (insertError) throw insertError;
+        setNotice("Workflow saved and switched on. New leads will now run it.");
+      } else {
+        const lineage = lineageOf(editing);
+        const nextDefinition: Definition = { trigger: { event_type: "lead.created" }, steps: input.steps, lineage };
+        if (editing.is_enabled) {
+          // Pause the running version, then publish the new one as the next version.
+          const { error: pauseError } = await client.from("workflow_definitions").update({ is_enabled: false }).eq("id", editing.id);
+          if (pauseError) throw pauseError;
+          const { error: insertError } = await client.from("workflow_definitions").insert({
+            organization_id: workspace.id,
+            name: input.name,
+            description: input.description,
+            trigger_type: "event",
+            definition: nextDefinition,
+            is_enabled: true,
+            version: editing.version + 1,
+            created_by: session.user.id
+          });
+          if (insertError) {
+            // Restore the previous version so the workflow is never left switched off by a failed save.
+            await client.from("workflow_definitions").update({ is_enabled: true }).eq("id", editing.id);
+            throw insertError;
+          }
+          setNotice("New version " + (editing.version + 1) + " is switched on. Work already in progress keeps its original version.");
+        } else {
+          const { error: updateError } = await client.from("workflow_definitions").update({
+            name: input.name,
+            description: input.description,
+            definition: nextDefinition,
+            version: editing.version + 1,
+            updated_at: new Date().toISOString()
+          }).eq("id", editing.id);
+          if (updateError) throw updateError;
+          setNotice("Workflow updated as version " + (editing.version + 1) + ". It is still paused.");
+        }
+      }
+      setBuilderOpen(false);
+      setEditing(null);
+      await load();
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleWorkflow(row: DefinitionRow) {
     if (!canManage) return;
     setBusy(true); setError(""); setNotice("");
     const { error: updateError } = await client.from("workflow_definitions")
-      .update({ is_enabled: !definition.is_enabled, updated_at: new Date().toISOString() })
-      .eq("id", definition.id);
+      .update({ is_enabled: !row.is_enabled, updated_at: new Date().toISOString() })
+      .eq("id", row.id);
     setBusy(false);
     if (updateError) setError(updateError.message);
-    else { setNotice(definition.is_enabled ? "Workflow paused." : "Workflow switched on."); await load(); }
+    else { setNotice(row.is_enabled ? "Workflow paused." : "Workflow switched on."); await load(); }
   }
 
   async function decideApproval(approval: Approval, decision: "approved" | "rejected") {
@@ -143,7 +181,22 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
     else { setNotice(decision === "approved" ? "Approved. The workflow resumes within about a minute." : "Rejected. The workflow has been stopped."); await load(); }
   }
 
-  const definitionName = (id: string | null) => definitions.find(item => item.id === id)?.name ?? "Workflow";
+  if (builderOpen) {
+    return (
+      <div className="mt-7 space-y-5">
+        {error && <div role="alert" className="rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}</div>}
+        <WorkflowBuilder
+          key={editing?.id ?? "new"}
+          initialName={editing?.name ?? ""}
+          initialDescription={editing?.description ?? ""}
+          initialSteps={editing?.definition.steps ?? [{ id: "task-" + crypto.randomUUID().slice(0, 8), type: "task.create", payload: { title: "Follow up with new lead", description: null, priority: "normal", assign_to_lead_owner: true, use_event_customer: false } }]}
+          saving={busy}
+          onCancel={() => { setBuilderOpen(false); setEditing(null); setError(""); }}
+          onSave={saveWorkflow}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mt-7 space-y-5">
@@ -155,56 +208,40 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           <div>
             <p className="eyebrow">Automation</p>
             <h2 className="mt-1 font-display text-xl font-semibold">Your workflows</h2>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">When a new lead is captured, a workflow can create a follow-up task, optionally after someone approves it. Workflows run in the background, usually within a minute.</p>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">Build a workflow step by step. When a new lead is captured, it runs the steps you set, usually within a minute.</p>
           </div>
           {canManage ? (
-            <button onClick={() => setShowForm(v => !v)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow</button>
+            <button onClick={openNew} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow</button>
           ) : (
             <span className="text-[11px] text-muted">Only owners and admins can create or change workflows.</span>
           )}
         </div>
 
-        {showForm && canManage && (
-          <form onSubmit={createWorkflow} className="mt-5 grid gap-3 rounded-xl bg-surface-soft p-4 sm:grid-cols-2">
-            <label className="text-[11px] font-medium">Workflow name<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="New lead follow-up" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-            <label className="text-[11px] font-medium">When<select disabled className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"><option>A new lead is captured</option></select></label>
-            <label className="text-[11px] font-medium sm:col-span-2">Description<input maxLength={500} value={description} onChange={e => setDescription(e.target.value)} placeholder="What this workflow is for" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-            <label className="text-[11px] font-medium sm:col-span-2">Task to create<input required minLength={2} maxLength={240} value={taskTitle} onChange={e => setTaskTitle(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-            <label className="text-[11px] font-medium sm:col-span-2">Task details<textarea maxLength={4000} rows={2} value={taskDescription} onChange={e => setTaskDescription(e.target.value)} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
-            <label className="text-[11px] font-medium">Priority<select value={priority} onChange={e => setPriority(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs">{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
-            <div className="flex flex-col justify-end gap-2 text-[11px]">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={assignToOwner} onChange={e => setAssignToOwner(e.target.checked)}/>Assign to the lead's owner</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={needsApproval} onChange={e => setNeedsApproval(e.target.checked)}/>Ask for approval before creating the task</label>
-            </div>
-            {needsApproval && (
-              <label className="text-[11px] font-medium sm:col-span-2">Approval request<input maxLength={2000} value={approvalReason} onChange={e => setApprovalReason(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-            )}
-            <div className="flex gap-2 sm:col-span-2">
-              <button disabled={busy || name.trim().length < 2} className="rounded-lg bg-ink px-4 py-2.5 text-xs font-semibold text-canvas disabled:opacity-60">{busy ? "Saving…" : "Save and switch on"}</button>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-line px-4 py-2.5 text-xs">Cancel</button>
-            </div>
-          </form>
-        )}
-
         <div className="mt-5 divide-y divide-line">
-          {definitions.map(item => (
-            <div key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2"><Workflow size={15} className="text-accent-strong"/><p className="truncate text-xs font-semibold">{item.name}</p></div>
-                <p className="mt-1 text-[10px] text-muted">When a lead is captured · {item.definition.steps?.length ?? 0} step{(item.definition.steps?.length ?? 0) === 1 ? "" : "s"}{item.definition.steps?.some(s => s.type === "approval.request") ? " · approval required" : ""}</p>
-                {item.description && <p className="mt-1 text-[10px] text-muted">{item.description}</p>}
+          {latest.map(item => {
+            const steps = item.definition.steps ?? [];
+            return (
+              <div key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2"><Workflow size={15} className="text-accent-strong"/><p className="truncate text-xs font-semibold">{item.name}</p></div>
+                  <p className="mt-1 text-[10px] text-muted">Version {item.version} · When a lead is captured · {steps.length} step{steps.length === 1 ? "" : "s"}{steps.some(s => s.type === "approval.request") ? " · approval first" : ""}</p>
+                  {item.description && <p className="mt-1 text-[10px] text-muted">{item.description}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={"rounded-full px-2.5 py-1 text-[10px] " + (item.is_enabled ? "bg-surface-soft text-accent-strong" : "bg-surface-soft text-muted")}>{item.is_enabled ? "On" : "Paused"}</span>
+                  {canManage && (
+                    <>
+                      <button disabled={busy} onClick={() => openEdit(item)} className="rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-60">Edit</button>
+                      <button disabled={busy} onClick={() => toggleWorkflow(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-60">
+                        {item.is_enabled ? <PauseCircle size={14}/> : <PlayCircle size={14}/>}{item.is_enabled ? "Pause" : "Switch on"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className={"rounded-full px-2.5 py-1 text-[10px] " + (item.is_enabled ? "bg-surface-soft text-accent-strong" : "bg-surface-soft text-muted")}>{item.is_enabled ? "On" : "Paused"}</span>
-                {canManage && (
-                  <button disabled={busy} onClick={() => toggleWorkflow(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] font-semibold hover:bg-canvas disabled:opacity-60">
-                    {item.is_enabled ? <PauseCircle size={14}/> : <PlayCircle size={14}/>}{item.is_enabled ? "Pause" : "Switch on"}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-          {!definitions.length && <p className="py-8 text-center text-xs leading-5 text-muted">{loading ? "Loading workflows…" : "No workflows yet. Create one to start automating follow-up from new leads."}</p>}
+            );
+          })}
+          {!latest.length && <p className="py-8 text-center text-xs leading-5 text-muted">{loading ? "Loading workflows…" : "No workflows yet. Create one to start automating follow-up from new leads."}</p>}
         </div>
       </section>
 
