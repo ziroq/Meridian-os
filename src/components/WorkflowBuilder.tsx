@@ -5,7 +5,7 @@ import {
   type Connection, type Edge, type Node, type NodeProps
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { ArrowLeft, ListChecks, LoaderCircle, ShieldQuestion, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, Globe, ListChecks, LoaderCircle, ShieldQuestion, Trash2, Zap } from "lucide-react";
 
 export type Step = {
   id: string;
@@ -59,8 +59,22 @@ function approvalStep(): Step {
     payload: {}
   };
 }
+function webhookStep(): Step {
+  return {
+    id: newId("webhook"),
+    type: "webhook.call",
+    payload: { url: "https://", label: "Notify my system" }
+  };
+}
 function edge(source: string, target: string): Edge {
   return { id: "e-" + source + "-" + target, source, target };
+}
+function hostOf(url: unknown): string {
+  try {
+    return new URL(String(url)).hostname || "Webhook";
+  } catch {
+    return "Webhook";
+  }
 }
 
 // Walks the connections from the trigger. Returns step ids in order, or a reason the chain is broken.
@@ -129,6 +143,15 @@ export function validateWorkflow(name: string, steps: Step[]): string | null {
     } else if (step.type === "approval.request") {
       if ((step.reason ?? "").trim().length < 2) return "The approval step needs a request message.";
       if ((step.reason ?? "").length > 2000) return "Approval wording must be 2,000 characters or fewer.";
+    } else if (step.type === "webhook.call") {
+      const url = String(step.payload.url ?? "").trim();
+      if (!url.startsWith("https://") || url.length > 2000) return "Webhook addresses must start with https:// and be 2,000 characters or fewer.";
+      try {
+        new URL(url);
+      } catch {
+        return "Enter a valid webhook address, for example https://example.com/hook.";
+      }
+      if (String(step.payload.label ?? "").length > 120) return "Webhook labels must be 120 characters or fewer.";
     } else {
       return "This workflow contains an unsupported step.";
     }
@@ -148,14 +171,21 @@ function TriggerNode() {
 
 function StepNode({ data, selected }: NodeProps<FlowNode>) {
   const step = data.step;
-  const isApproval = step?.type === "approval.request";
-  const title = isApproval ? (step?.reason ?? "Approval") : String(step?.payload.title ?? "Untitled task");
+  const type = step?.type;
+  const isApproval = type === "approval.request";
+  const isWebhook = type === "webhook.call";
+  const label = isApproval ? "Approval" : isWebhook ? "Call a webhook" : "Create a task";
+  const title = isApproval
+    ? (step?.reason ?? "Approval")
+    : isWebhook
+      ? String(step?.payload.label || hostOf(step?.payload.url))
+      : String(step?.payload.title ?? "Untitled task");
   return (
     <div className={"w-[220px] rounded-xl border bg-canvas px-4 py-3 shadow-sm " + (selected ? "border-accent" : "border-line")}>
       <Handle type="target" position={Position.Left} className="!bg-accent"/>
       <div className="flex items-center gap-2 text-accent-strong">
-        {isApproval ? <ShieldQuestion size={14}/> : <ListChecks size={14}/>}
-        <span className="text-[10px] font-semibold uppercase tracking-wider">{isApproval ? "Approval" : "Create a task"}</span>
+        {isApproval ? <ShieldQuestion size={14}/> : isWebhook ? <Globe size={14}/> : <ListChecks size={14}/>}
+        <span className="text-[10px] font-semibold uppercase tracking-wider">{label}</span>
       </div>
       <p className="mt-2 truncate text-xs font-semibold">{title}</p>
       <Handle type="source" position={Position.Right} className="!bg-accent"/>
@@ -179,10 +209,10 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
   const hasApproval = stepNodes.some(node => node.data.step?.type === "approval.request");
   const selectedNode = stepNodes.find(node => node.id === selectedId) ?? null;
 
-  function addStep(kind: "approval" | "task") {
+  function addStep(kind: "approval" | "task" | "webhook") {
     if (kind === "approval" && hasApproval) return;
     if (stepCount >= MAX_STEPS) { setError("Use at most " + MAX_STEPS + " steps."); return; }
-    const step = kind === "approval" ? approvalStep() : taskStep();
+    const step = kind === "approval" ? approvalStep() : kind === "webhook" ? webhookStep() : taskStep();
     const newNode: FlowNode = { id: step.id, type: "step", position: { x: 0, y: 0 }, data: { kind: "step", step } };
     const result = walk(edges);
     const order = "order" in result ? result.order : [];
@@ -271,6 +301,7 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
           <p className="eyebrow">Add a step</p>
           <button disabled={hasApproval || stepCount >= MAX_STEPS} onClick={() => addStep("approval")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ShieldQuestion size={14}/>Ask for approval</button>
           <button disabled={stepCount >= MAX_STEPS} onClick={() => addStep("task")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ListChecks size={14}/>Create a task</button>
+          <button disabled={stepCount >= MAX_STEPS} onClick={() => addStep("webhook")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><Globe size={14}/>Call a webhook</button>
           <p className="pt-2 text-[10px] leading-4 text-muted">Drag from the right dot of one step to the left dot of the next to connect them. Up to {MAX_STEPS} steps. Approval always runs first.</p>
         </aside>
 
@@ -297,20 +328,28 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
       {selectedNode?.data.step ? (
         <div className="mt-5 rounded-xl bg-surface-soft p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold">{selectedNode.data.step.type === "approval.request" ? "Approval step" : "Task step"}</p>
+            <p className="text-xs font-semibold">{selectedNode.data.step.type === "approval.request" ? "Approval step" : selectedNode.data.step.type === "webhook.call" ? "Webhook step" : "Task step"}</p>
             <button onClick={() => removeStep(selectedNode.id)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-2 text-[11px] text-[#843E2C]"><Trash2 size={13}/>Remove</button>
           </div>
-          {selectedNode.data.step.type === "task.create" ? (
+          {selectedNode.data.step.type === "task.create" && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="text-[11px] font-medium sm:col-span-2">Task title<input maxLength={240} value={String(selectedNode.data.step.payload.title ?? "")} onChange={e => updateSelected({}, { title: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
               <label className="text-[11px] font-medium sm:col-span-2">Task details<textarea rows={2} maxLength={4000} value={String(selectedNode.data.step.payload.description ?? "")} onChange={e => updateSelected({}, { description: e.target.value || null })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
               <label className="text-[11px] font-medium">Priority<select value={String(selectedNode.data.step.payload.priority ?? "normal")} onChange={e => updateSelected({}, { priority: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs">{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
               <label className="flex items-end gap-2 pb-2 text-[11px]"><input type="checkbox" checked={Boolean(selectedNode.data.step.payload.assign_to_lead_owner)} onChange={e => updateSelected({}, { assign_to_lead_owner: e.target.checked })}/>Assign to the lead's owner</label>
             </div>
-          ) : (
+          )}
+          {selectedNode.data.step.type === "approval.request" && (
             <div className="mt-4">
               <label className="text-[11px] font-medium">Approval request<textarea rows={2} maxLength={2000} value={selectedNode.data.step.reason ?? ""} onChange={e => updateSelected({ reason: e.target.value })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
               <p className="mt-2 text-[10px] text-muted">The workflow pauses here until an owner or admin approves or rejects it.</p>
+            </div>
+          )}
+          {selectedNode.data.step.type === "webhook.call" && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-[11px] font-medium sm:col-span-2">Webhook address<input maxLength={2000} value={String(selectedNode.data.step.payload.url ?? "")} onChange={e => updateSelected({}, { url: e.target.value })} placeholder="https://example.com/your-hook" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+              <label className="text-[11px] font-medium sm:col-span-2">Label<input maxLength={120} value={String(selectedNode.data.step.payload.label ?? "")} onChange={e => updateSelected({}, { label: e.target.value })} placeholder="Notify my system" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+              <p className="text-[10px] leading-4 text-muted sm:col-span-2">Sends the lead's details as JSON to this address. It must be https, and private or internal addresses are refused.</p>
             </div>
           )}
         </div>
