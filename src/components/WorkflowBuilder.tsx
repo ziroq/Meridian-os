@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, LoaderCircle, Plus, ShieldQuestion, Trash2, Workflow, ListChecks, Zap } from "lucide-react";
+import {
+  Background, Controls, Handle, Position, ReactFlow, addEdge,
+  useEdgesState, useNodesState,
+  type Connection, type Edge, type Node, type NodeProps
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { ArrowLeft, ListChecks, LoaderCircle, ShieldQuestion, Trash2, Zap } from "lucide-react";
 
 export type Step = {
   id: string;
@@ -17,7 +23,12 @@ export type Definition = {
 };
 
 export const MAX_STEPS = 5;
+const TRIGGER_ID = "trigger";
+const SPACING = 280;
 const priorities = ["low", "normal", "high", "urgent"];
+
+type NodeData = { kind: "trigger" | "step"; step?: Step };
+type FlowNode = Node<NodeData>;
 
 type Props = {
   initialName: string;
@@ -48,6 +59,59 @@ function approvalStep(): Step {
     payload: {}
   };
 }
+function edge(source: string, target: string): Edge {
+  return { id: "e-" + source + "-" + target, source, target };
+}
+
+// Walks the connections from the trigger. Returns step ids in order, or a reason the chain is broken.
+function walk(edges: Edge[]): { order: string[] } | { error: string } {
+  const next = new Map<string, string[]>();
+  for (const item of edges) {
+    next.set(item.source, [...(next.get(item.source) ?? []), item.target]);
+  }
+  for (const targets of next.values()) {
+    if (targets.length > 1) return { error: "Each step can connect to only one next step." };
+  }
+  const order: string[] = [];
+  const visited = new Set<string>();
+  let current: string | undefined = TRIGGER_ID;
+  while (current) {
+    const following: string | undefined = next.get(current)?.[0];
+    if (!following) break;
+    if (visited.has(following)) return { error: "The workflow loops back on itself. Remove the loop." };
+    visited.add(following);
+    order.push(following);
+    current = following;
+  }
+  return { order };
+}
+
+// Lays the chain out left to right in the order it runs.
+function layoutChain(nodes: FlowNode[], edges: Edge[]): FlowNode[] {
+  const result = walk(edges);
+  if ("error" in result) return nodes;
+  const positions = new Map<string, { x: number; y: number }>();
+  result.order.forEach((id, index) => positions.set(id, { x: (index + 1) * SPACING, y: 120 }));
+  return nodes.map(node => {
+    if (node.id === TRIGGER_ID) return { ...node, position: { x: 0, y: 120 } };
+    const position = positions.get(node.id);
+    return position ? { ...node, position } : node;
+  });
+}
+
+function buildGraph(steps: Step[]): { nodes: FlowNode[]; edges: Edge[] } {
+  const nodes: FlowNode[] = [
+    { id: TRIGGER_ID, type: "trigger", position: { x: 0, y: 120 }, data: { kind: "trigger" }, deletable: false }
+  ];
+  const edges: Edge[] = [];
+  let previous = TRIGGER_ID;
+  steps.forEach((step, index) => {
+    nodes.push({ id: step.id, type: "step", position: { x: (index + 1) * SPACING, y: 120 }, data: { kind: "step", step } });
+    edges.push(edge(previous, step.id));
+    previous = step.id;
+  });
+  return { nodes, edges };
+}
 
 export function validateWorkflow(name: string, steps: Step[]): string | null {
   const trimmed = name.trim();
@@ -56,12 +120,12 @@ export function validateWorkflow(name: string, steps: Step[]): string | null {
   if (steps.length > MAX_STEPS) return "Use at most " + MAX_STEPS + " steps.";
   if (!steps.some(step => step.type === "task.create")) return "Add at least one task.";
   if (steps.filter(step => step.type === "approval.request").length > 1) return "Use at most one approval step.";
+  if (steps.some((step, index) => step.type === "approval.request" && index !== 0)) return "Approval must come right after the trigger.";
   for (const step of steps) {
     if (step.type === "task.create") {
       const title = String(step.payload.title ?? "").trim();
       if (title.length < 2 || title.length > 240) return "Each task needs a title between 2 and 240 characters.";
-      const details = String(step.payload.description ?? "");
-      if (details.length > 4000) return "Task details must be 4,000 characters or fewer.";
+      if (String(step.payload.description ?? "").length > 4000) return "Task details must be 4,000 characters or fewer.";
     } else if (step.type === "approval.request") {
       if ((step.reason ?? "").trim().length < 2) return "The approval step needs a request message.";
       if ((step.reason ?? "").length > 2000) return "Approval wording must be 2,000 characters or fewer.";
@@ -72,62 +136,118 @@ export function validateWorkflow(name: string, steps: Step[]): string | null {
   return null;
 }
 
+function TriggerNode() {
+  return (
+    <div className="w-[220px] rounded-xl border border-line bg-surface-soft px-4 py-3">
+      <div className="flex items-center gap-2 text-accent-strong"><Zap size={14}/><span className="text-[10px] font-semibold uppercase tracking-wider">Trigger</span></div>
+      <p className="mt-2 text-xs font-semibold">A new lead is captured</p>
+      <Handle type="source" position={Position.Right} className="!bg-accent"/>
+    </div>
+  );
+}
+
+function StepNode({ data, selected }: NodeProps<FlowNode>) {
+  const step = data.step;
+  const isApproval = step?.type === "approval.request";
+  const title = isApproval ? (step?.reason ?? "Approval") : String(step?.payload.title ?? "Untitled task");
+  return (
+    <div className={"w-[220px] rounded-xl border bg-canvas px-4 py-3 shadow-sm " + (selected ? "border-accent" : "border-line")}>
+      <Handle type="target" position={Position.Left} className="!bg-accent"/>
+      <div className="flex items-center gap-2 text-accent-strong">
+        {isApproval ? <ShieldQuestion size={14}/> : <ListChecks size={14}/>}
+        <span className="text-[10px] font-semibold uppercase tracking-wider">{isApproval ? "Approval" : "Create a task"}</span>
+      </div>
+      <p className="mt-2 truncate text-xs font-semibold">{title}</p>
+      <Handle type="source" position={Position.Right} className="!bg-accent"/>
+    </div>
+  );
+}
+
+const nodeTypes = { trigger: TriggerNode, step: StepNode };
+
 export default function WorkflowBuilder({ initialName, initialDescription, initialSteps, saving, onCancel, onSave }: Props) {
+  const [seed] = useState(() => buildGraph(initialSteps));
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(seed.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(seed.edges);
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
-  const [steps, setSteps] = useState<Step[]>(initialSteps);
-  const [selectedId, setSelectedId] = useState<string | null>(initialSteps[0]?.id ?? null);
-  const [showAdd, setShowAdd] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const hasApproval = steps.some(step => step.type === "approval.request");
-  const selected = steps.find(step => step.id === selectedId) ?? null;
-  const lowestMovableIndex = hasApproval ? 1 : 0;
+  const stepNodes = nodes.filter(node => node.id !== TRIGGER_ID);
+  const stepCount = stepNodes.length;
+  const hasApproval = stepNodes.some(node => node.data.step?.type === "approval.request");
+  const selectedNode = stepNodes.find(node => node.id === selectedId) ?? null;
 
-  function addApproval() {
-    if (hasApproval || steps.length >= MAX_STEPS) return;
-    const step = approvalStep();
-    setSteps([step, ...steps]);
+  function addStep(kind: "approval" | "task") {
+    if (kind === "approval" && hasApproval) return;
+    if (stepCount >= MAX_STEPS) { setError("Use at most " + MAX_STEPS + " steps."); return; }
+    const step = kind === "approval" ? approvalStep() : taskStep();
+    const newNode: FlowNode = { id: step.id, type: "step", position: { x: 0, y: 0 }, data: { kind: "step", step } };
+    const result = walk(edges);
+    const order = "order" in result ? result.order : [];
+    const last = order[order.length - 1] ?? TRIGGER_ID;
+    let nextEdges: Edge[];
+    if (kind === "approval") {
+      const first = edges.find(item => item.source === TRIGGER_ID)?.target;
+      nextEdges = edges.filter(item => item.source !== TRIGGER_ID);
+      nextEdges.push(edge(TRIGGER_ID, step.id));
+      if (first) nextEdges.push(edge(step.id, first));
+    } else {
+      nextEdges = [...edges, edge(last, step.id)];
+    }
+    setEdges(nextEdges);
+    setNodes(layoutChain([...nodes, newNode], nextEdges));
     setSelectedId(step.id);
-    setShowAdd(false);
     setError("");
   }
-  function addTask() {
-    if (steps.length >= MAX_STEPS) return;
-    const step = taskStep();
-    setSteps([...steps, step]);
-    setSelectedId(step.id);
-    setShowAdd(false);
+
+  function handleConnect(connection: Connection) {
+    if (!connection.source || !connection.target) return;
+    if (connection.target === TRIGGER_ID || connection.source === connection.target) return;
+    const kept = edges.filter(item => item.source !== connection.source && item.target !== connection.target);
+    const nextEdges = addEdge(connection, kept);
+    setEdges(nextEdges);
+    setNodes(layoutChain(nodes, nextEdges));
     setError("");
   }
+
   function removeStep(id: string) {
-    const next = steps.filter(step => step.id !== id);
-    setSteps(next);
-    setSelectedId(next[0]?.id ?? null);
+    const incoming = edges.find(item => item.target === id)?.source;
+    const outgoing = edges.find(item => item.source === id)?.target;
+    let nextEdges = edges.filter(item => item.source !== id && item.target !== id);
+    if (incoming && outgoing) nextEdges = [...nextEdges, edge(incoming, outgoing)];
+    setEdges(nextEdges);
+    setNodes(layoutChain(nodes.filter(node => node.id !== id), nextEdges));
+    setSelectedId(null);
     setError("");
   }
-  function moveStep(id: string, direction: -1 | 1) {
-    const index = steps.findIndex(step => step.id === id);
-    const target = index + direction;
-    if (index < 0 || target < lowestMovableIndex || target >= steps.length) return;
-    const next = [...steps];
-    [next[index], next[target]] = [next[target], next[index]];
-    setSteps(next);
-  }
+
   function updateSelected(patch: Partial<Step>, payloadPatch?: Record<string, unknown>) {
-    if (!selected) return;
-    setSteps(steps.map(step => step.id === selected.id
-      ? { ...step, ...patch, payload: payloadPatch ? { ...step.payload, ...payloadPatch } : step.payload }
-      : step));
+    if (!selectedNode) return;
+    const id = selectedNode.id;
+    setNodes(current => current.map(node => {
+      if (node.id !== id || !node.data.step) return node;
+      const step = node.data.step;
+      const updated: Step = { ...step, ...patch, payload: payloadPatch ? { ...step.payload, ...payloadPatch } : step.payload };
+      return { ...node, data: { ...node.data, step: updated } };
+    }));
     setError("");
   }
+
   function submit() {
+    const result = walk(edges);
+    if ("error" in result) { setError(result.error); return; }
+    if (result.order.length !== stepCount) { setError("Connect every step into one chain that starts at the trigger."); return; }
+    const steps: Step[] = [];
+    for (const id of result.order) {
+      const step = nodes.find(node => node.id === id)?.data.step;
+      if (step) steps.push(step);
+    }
     const problem = validateWorkflow(name, steps);
     if (problem) { setError(problem); return; }
     onSave({ name: name.trim(), description: description.trim() || null, steps });
   }
-
-  const card = "min-w-[180px] max-w-[220px] rounded-xl border px-4 py-3 text-left";
 
   return (
     <section className="panel mt-5 p-5">
@@ -146,77 +266,57 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
 
       {error && <p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] px-3 py-2 text-xs text-[#843E2C]">{error}</p>}
 
-      <div className="mt-6 overflow-x-auto pb-3">
-        <div className="flex items-center gap-3">
-          <div className={card + " border-line bg-surface-soft"}>
-            <div className="flex items-center gap-2 text-accent-strong"><Zap size={14}/><span className="text-[10px] font-semibold uppercase tracking-wider">Trigger</span></div>
-            <p className="mt-2 text-xs font-semibold">A new lead is captured</p>
-          </div>
+      <div className="mt-5 grid gap-4 lg:grid-cols-[200px_1fr]">
+        <aside className="space-y-2">
+          <p className="eyebrow">Add a step</p>
+          <button disabled={hasApproval || stepCount >= MAX_STEPS} onClick={() => addStep("approval")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ShieldQuestion size={14}/>Ask for approval</button>
+          <button disabled={stepCount >= MAX_STEPS} onClick={() => addStep("task")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ListChecks size={14}/>Create a task</button>
+          <p className="pt-2 text-[10px] leading-4 text-muted">Drag from the right dot of one step to the left dot of the next to connect them. Up to {MAX_STEPS} steps. Approval always runs first.</p>
+        </aside>
 
-          {steps.map((step, index) => {
-            const isSelected = step.id === selectedId;
-            const isApproval = step.type === "approval.request";
-            return (
-              <div key={step.id} className="flex items-center gap-3">
-                <span className="h-px w-6 bg-line"/>
-                <button onClick={() => setSelectedId(step.id)} className={card + " " + (isSelected ? "border-accent bg-canvas shadow-sm" : "border-line bg-canvas hover:border-accent")}>
-                  <div className="flex items-center gap-2 text-accent-strong">
-                    {isApproval ? <ShieldQuestion size={14}/> : <ListChecks size={14}/>}
-                    <span className="text-[10px] font-semibold uppercase tracking-wider">{isApproval ? "Approval" : "Task " + (steps.slice(0, index + 1).filter(s => s.type === "task.create").length)}</span>
-                  </div>
-                  <p className="mt-2 truncate text-xs font-semibold">{isApproval ? (step.reason ?? "Approval") : String(step.payload.title ?? "Untitled task")}</p>
-                </button>
-              </div>
-            );
-          })}
-
-          <div className="relative flex items-center gap-3">
-            <span className="h-px w-6 bg-line"/>
-            <button onClick={() => setShowAdd(v => !v)} aria-label="Add a step" className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-accent text-accent-strong hover:bg-surface-soft"><Plus size={16}/></button>
-            {showAdd && (
-              <div className="absolute left-14 top-0 z-10 w-56 rounded-xl border border-line bg-canvas p-2 shadow-md">
-                <button disabled={hasApproval || steps.length >= MAX_STEPS} onClick={addApproval} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ShieldQuestion size={14}/>Ask for approval first</button>
-                <button disabled={steps.length >= MAX_STEPS} onClick={addTask} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ListChecks size={14}/>Create a task</button>
-                <p className="px-3 pt-2 text-[10px] text-muted">Up to {MAX_STEPS} steps. Approval always runs first.</p>
-              </div>
-            )}
-          </div>
+        <div className="h-[420px] overflow-hidden rounded-xl border border-line bg-surface-soft">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={handleConnect}
+            onNodeClick={(_, node) => setSelectedId(node.id)}
+            onPaneClick={() => setSelectedId(null)}
+            deleteKeyCode={null}
+            fitView
+            fitViewOptions={{ padding: 0.3 }}
+          >
+            <Background/>
+            <Controls showInteractive={false}/>
+          </ReactFlow>
         </div>
       </div>
 
-      {selected ? (
+      {selectedNode?.data.step ? (
         <div className="mt-5 rounded-xl bg-surface-soft p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold">{selected.type === "approval.request" ? "Approval step" : "Task step"}</p>
-            <div className="flex items-center gap-1">
-              {selected.type === "task.create" && (
-                <>
-                  <button disabled={steps.findIndex(s => s.id === selected.id) <= lowestMovableIndex} onClick={() => moveStep(selected.id, -1)} aria-label="Move earlier" className="rounded-lg border border-line p-2 disabled:opacity-40"><ArrowLeft size={13}/></button>
-                  <button disabled={steps.findIndex(s => s.id === selected.id) >= steps.length - 1} onClick={() => moveStep(selected.id, 1)} aria-label="Move later" className="rounded-lg border border-line p-2 disabled:opacity-40"><ArrowRight size={13}/></button>
-                </>
-              )}
-              <button onClick={() => removeStep(selected.id)} aria-label="Remove step" className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-2 text-[11px] text-[#843E2C]"><Trash2 size={13}/>Remove</button>
-            </div>
+            <p className="text-xs font-semibold">{selectedNode.data.step.type === "approval.request" ? "Approval step" : "Task step"}</p>
+            <button onClick={() => removeStep(selectedNode.id)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-2 text-[11px] text-[#843E2C]"><Trash2 size={13}/>Remove</button>
           </div>
-
-          {selected.type === "task.create" ? (
+          {selectedNode.data.step.type === "task.create" ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-[11px] font-medium sm:col-span-2">Task title<input maxLength={240} value={String(selected.payload.title ?? "")} onChange={e => updateSelected({}, { title: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-              <label className="text-[11px] font-medium sm:col-span-2">Task details<textarea rows={2} maxLength={4000} value={String(selected.payload.description ?? "")} onChange={e => updateSelected({}, { description: e.target.value || null })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
-              <label className="text-[11px] font-medium">Priority<select value={String(selected.payload.priority ?? "normal")} onChange={e => updateSelected({}, { priority: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs">{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
-              <label className="flex items-end gap-2 pb-2 text-[11px]"><input type="checkbox" checked={Boolean(selected.payload.assign_to_lead_owner)} onChange={e => updateSelected({}, { assign_to_lead_owner: e.target.checked })}/>Assign to the lead's owner</label>
+              <label className="text-[11px] font-medium sm:col-span-2">Task title<input maxLength={240} value={String(selectedNode.data.step.payload.title ?? "")} onChange={e => updateSelected({}, { title: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
+              <label className="text-[11px] font-medium sm:col-span-2">Task details<textarea rows={2} maxLength={4000} value={String(selectedNode.data.step.payload.description ?? "")} onChange={e => updateSelected({}, { description: e.target.value || null })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
+              <label className="text-[11px] font-medium">Priority<select value={String(selectedNode.data.step.payload.priority ?? "normal")} onChange={e => updateSelected({}, { priority: e.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs">{priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
+              <label className="flex items-end gap-2 pb-2 text-[11px]"><input type="checkbox" checked={Boolean(selectedNode.data.step.payload.assign_to_lead_owner)} onChange={e => updateSelected({}, { assign_to_lead_owner: e.target.checked })}/>Assign to the lead's owner</label>
             </div>
           ) : (
             <div className="mt-4">
-              <label className="text-[11px] font-medium">Approval request<textarea rows={2} maxLength={2000} value={selected.reason ?? ""} onChange={e => updateSelected({ reason: e.target.value })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
+              <label className="text-[11px] font-medium">Approval request<textarea rows={2} maxLength={2000} value={selectedNode.data.step.reason ?? ""} onChange={e => updateSelected({ reason: e.target.value })} className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/></label>
               <p className="mt-2 text-[10px] text-muted">The workflow pauses here until an owner or admin approves or rejects it.</p>
             </div>
           )}
         </div>
       ) : (
-        <p className="mt-5 text-xs text-muted">Add a task to start building. Select any step to edit it.</p>
+        <p className="mt-5 text-xs text-muted">Select a step on the canvas to edit it.</p>
       )}
-      <p className="mt-4 flex items-center gap-1.5 text-[10px] text-muted"><Workflow size={12}/>Saving a change to a live workflow creates a new version. Work already in progress keeps the version it started with.</p>
     </section>
   );
 }
