@@ -22,21 +22,40 @@ export type Definition = {
   lineage?: string;
 };
 
+// Every trigger here is published by the database when that business event happens.
+export const TRIGGERS: Array<{ id: string; label: string; area: string }> = [
+  { id: "lead.created", label: "A new lead is captured", area: "Demand" },
+  { id: "lead.qualified", label: "A lead is qualified", area: "Demand" },
+  { id: "lead.status_changed", label: "A lead changes status", area: "Demand" },
+  { id: "customer.created", label: "A new customer is added", area: "Revenue" },
+  { id: "invoice.issued", label: "An invoice is issued", area: "Cash" },
+  { id: "invoice.paid", label: "An invoice is paid", area: "Cash" },
+  { id: "invoice.overdue", label: "An invoice becomes overdue", area: "Cash" },
+  { id: "payment.recorded", label: "A payment is recorded", area: "Cash" },
+  { id: "task.completed", label: "A task is completed", area: "Delivery" },
+  { id: "approval.decided", label: "An approval is decided", area: "Control" }
+];
+
+export function triggerLabel(id: string): string {
+  return TRIGGERS.find(item => item.id === id)?.label ?? id;
+}
+
 export const MAX_STEPS = 5;
 const TRIGGER_ID = "trigger";
 const SPACING = 280;
 const priorities = ["low", "normal", "high", "urgent"];
 
-type NodeData = { kind: "trigger" | "step"; step?: Step };
+type NodeData = { kind: "trigger" | "step"; step?: Step; trigger?: string };
 type FlowNode = Node<NodeData>;
 
 type Props = {
   initialName: string;
   initialDescription: string;
+  initialTrigger: string;
   initialSteps: Step[];
   saving: boolean;
   onCancel: () => void;
-  onSave: (input: { name: string; description: string | null; steps: Step[] }) => void;
+  onSave: (input: { name: string; description: string | null; trigger: string; steps: Step[] }) => void;
 };
 
 function newId(prefix: string) {
@@ -60,11 +79,7 @@ function approvalStep(): Step {
   };
 }
 function webhookStep(): Step {
-  return {
-    id: newId("webhook"),
-    type: "webhook.call",
-    payload: { url: "https://", label: "Notify my system" }
-  };
+  return { id: newId("webhook"), type: "webhook.call", payload: { url: "https://", label: "Notify my system" } };
 }
 function edge(source: string, target: string): Edge {
   return { id: "e-" + source + "-" + target, source, target };
@@ -100,7 +115,6 @@ function walk(edges: Edge[]): { order: string[] } | { error: string } {
   return { order };
 }
 
-// Lays the chain out left to right in the order it runs.
 function layoutChain(nodes: FlowNode[], edges: Edge[]): FlowNode[] {
   const result = walk(edges);
   if ("error" in result) return nodes;
@@ -113,9 +127,9 @@ function layoutChain(nodes: FlowNode[], edges: Edge[]): FlowNode[] {
   });
 }
 
-function buildGraph(steps: Step[]): { nodes: FlowNode[]; edges: Edge[] } {
+function buildGraph(trigger: string, steps: Step[]): { nodes: FlowNode[]; edges: Edge[] } {
   const nodes: FlowNode[] = [
-    { id: TRIGGER_ID, type: "trigger", position: { x: 0, y: 120 }, data: { kind: "trigger" }, deletable: false }
+    { id: TRIGGER_ID, type: "trigger", position: { x: 0, y: 120 }, data: { kind: "trigger", trigger }, deletable: false }
   ];
   const edges: Edge[] = [];
   let previous = TRIGGER_ID;
@@ -127,9 +141,10 @@ function buildGraph(steps: Step[]): { nodes: FlowNode[]; edges: Edge[] } {
   return { nodes, edges };
 }
 
-export function validateWorkflow(name: string, steps: Step[]): string | null {
+export function validateWorkflow(name: string, trigger: string, steps: Step[]): string | null {
   const trimmed = name.trim();
   if (trimmed.length < 2 || trimmed.length > 120) return "Name must be between 2 and 120 characters.";
+  if (!TRIGGERS.some(item => item.id === trigger)) return "Choose a trigger for this workflow.";
   if (steps.length < 1) return "Add at least one task.";
   if (steps.length > MAX_STEPS) return "Use at most " + MAX_STEPS + " steps.";
   if (!steps.some(step => step.type === "task.create")) return "Add at least one task.";
@@ -159,11 +174,11 @@ export function validateWorkflow(name: string, steps: Step[]): string | null {
   return null;
 }
 
-function TriggerNode() {
+function TriggerNode({ data, selected }: NodeProps<FlowNode>) {
   return (
-    <div className="w-[220px] rounded-xl border border-line bg-surface-soft px-4 py-3">
+    <div className={"w-[220px] rounded-xl border bg-surface-soft px-4 py-3 " + (selected ? "border-accent" : "border-line")}>
       <div className="flex items-center gap-2 text-accent-strong"><Zap size={14}/><span className="text-[10px] font-semibold uppercase tracking-wider">Trigger</span></div>
-      <p className="mt-2 text-xs font-semibold">A new lead is captured</p>
+      <p className="mt-2 text-xs font-semibold">{triggerLabel(data.trigger ?? "lead.created")}</p>
       <Handle type="source" position={Position.Right} className="!bg-accent"/>
     </div>
   );
@@ -195,8 +210,8 @@ function StepNode({ data, selected }: NodeProps<FlowNode>) {
 
 const nodeTypes = { trigger: TriggerNode, step: StepNode };
 
-export default function WorkflowBuilder({ initialName, initialDescription, initialSteps, saving, onCancel, onSave }: Props) {
-  const [seed] = useState(() => buildGraph(initialSteps));
+export default function WorkflowBuilder({ initialName, initialDescription, initialTrigger, initialSteps, saving, onCancel, onSave }: Props) {
+  const [seed] = useState(() => buildGraph(initialTrigger, initialSteps));
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(seed.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(seed.edges);
   const [name, setName] = useState(initialName);
@@ -204,10 +219,18 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  const triggerNode = nodes.find(node => node.id === TRIGGER_ID);
+  const trigger = triggerNode?.data.trigger ?? "lead.created";
   const stepNodes = nodes.filter(node => node.id !== TRIGGER_ID);
   const stepCount = stepNodes.length;
   const hasApproval = stepNodes.some(node => node.data.step?.type === "approval.request");
   const selectedNode = stepNodes.find(node => node.id === selectedId) ?? null;
+  const triggerSelected = selectedId === TRIGGER_ID;
+
+  function setTrigger(next: string) {
+    setNodes(current => current.map(node => node.id === TRIGGER_ID ? { ...node, data: { ...node.data, trigger: next } } : node));
+    setError("");
+  }
 
   function addStep(kind: "approval" | "task" | "webhook") {
     if (kind === "approval" && hasApproval) return;
@@ -274,9 +297,9 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
       const step = nodes.find(node => node.id === id)?.data.step;
       if (step) steps.push(step);
     }
-    const problem = validateWorkflow(name, steps);
+    const problem = validateWorkflow(name, trigger, steps);
     if (problem) { setError(problem); return; }
-    onSave({ name: name.trim(), description: description.trim() || null, steps });
+    onSave({ name: name.trim(), description: description.trim() || null, trigger, steps });
   }
 
   return (
@@ -302,7 +325,7 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
           <button disabled={hasApproval || stepCount >= MAX_STEPS} onClick={() => addStep("approval")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ShieldQuestion size={14}/>Ask for approval</button>
           <button disabled={stepCount >= MAX_STEPS} onClick={() => addStep("task")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><ListChecks size={14}/>Create a task</button>
           <button disabled={stepCount >= MAX_STEPS} onClick={() => addStep("webhook")} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs hover:bg-surface-soft disabled:opacity-40"><Globe size={14}/>Call a webhook</button>
-          <p className="pt-2 text-[10px] leading-4 text-muted">Drag from the right dot of one step to the left dot of the next to connect them. Up to {MAX_STEPS} steps. Approval always runs first.</p>
+          <p className="pt-2 text-[10px] leading-4 text-muted">Click the trigger to change when this workflow runs. Drag from the right dot of one step to the left dot of the next to connect them. Up to {MAX_STEPS} steps.</p>
         </aside>
 
         <div className="h-[420px] overflow-hidden rounded-xl border border-line bg-surface-soft">
@@ -324,6 +347,22 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
           </ReactFlow>
         </div>
       </div>
+
+      {triggerSelected && (
+        <div className="mt-5 rounded-xl bg-surface-soft p-4">
+          <p className="text-xs font-semibold">Trigger</p>
+          <p className="mt-1 text-[10px] text-muted">The workflow starts when this happens in your workspace.</p>
+          <label className="mt-3 block text-[11px] font-medium">When
+            <select value={trigger} onChange={e => setTrigger(e.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs">
+              {["Demand", "Revenue", "Cash", "Delivery", "Control"].map(area => (
+                <optgroup key={area} label={area}>
+                  {TRIGGERS.filter(item => item.area === area).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {selectedNode?.data.step ? (
         <div className="mt-5 rounded-xl bg-surface-soft p-4">
@@ -349,12 +388,12 @@ export default function WorkflowBuilder({ initialName, initialDescription, initi
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="text-[11px] font-medium sm:col-span-2">Webhook address<input maxLength={2000} value={String(selectedNode.data.step.payload.url ?? "")} onChange={e => updateSelected({}, { url: e.target.value })} placeholder="https://example.com/your-hook" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
               <label className="text-[11px] font-medium sm:col-span-2">Label<input maxLength={120} value={String(selectedNode.data.step.payload.label ?? "")} onChange={e => updateSelected({}, { label: e.target.value })} placeholder="Notify my system" className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-xs"/></label>
-              <p className="text-[10px] leading-4 text-muted sm:col-span-2">Sends the lead's details as JSON to this address. It must be https, and private or internal addresses are refused.</p>
+              <p className="text-[10px] leading-4 text-muted sm:col-span-2">Sends the event's details as JSON to this address. It must be https, and private or internal addresses are refused.</p>
             </div>
           )}
         </div>
-      ) : (
-        <p className="mt-5 text-xs text-muted">Select a step on the canvas to edit it.</p>
+      ) : !triggerSelected && (
+        <p className="mt-5 text-xs text-muted">Select the trigger or a step on the canvas to edit it.</p>
       )}
     </section>
   );
