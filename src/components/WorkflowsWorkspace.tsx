@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { CheckCircle2, ChevronDown, ChevronRight, Globe, LoaderCircle, ListChecks, PauseCircle, PlayCircle, Plus, ShieldQuestion, Workflow, XCircle } from "lucide-react";
-import WorkflowBuilder, { type Definition, type Step } from "./WorkflowBuilder";
+import WorkflowBuilder, { triggerLabel, type Definition, type Step } from "./WorkflowBuilder";
 
 type Props = {
   client: SupabaseClient;
@@ -57,10 +57,17 @@ function stamp(value: string) {
   return new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 function errorText(error: unknown) {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string") {
+    return (error as { message: string }).message;
+  }
+  return "Something went wrong. Please try again.";
 }
 function lineageOf(row: DefinitionRow) {
   return row.definition.lineage ?? row.id;
+}
+function triggerOf(row: DefinitionRow) {
+  return row.definition.trigger?.event_type ?? "lead.created";
 }
 
 function StepLine({ step }: { step: CompletedStep }) {
@@ -140,7 +147,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
     setError(""); setNotice("");
   }
 
-  async function saveWorkflow(input: { name: string; description: string | null; steps: Step[] }) {
+  async function saveWorkflow(input: { name: string; description: string | null; trigger: string; steps: Step[] }) {
     if (!canManage) return;
     setBusy(true); setError(""); setNotice("");
     try {
@@ -151,16 +158,16 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           name: input.name,
           description: input.description,
           trigger_type: "event",
-          definition: { trigger: { event_type: "lead.created" }, steps: input.steps, lineage },
+          definition: { trigger: { event_type: input.trigger }, steps: input.steps, lineage },
           is_enabled: true,
           version: 1,
           created_by: session.user.id
         });
         if (insertError) throw insertError;
-        setNotice("Workflow saved and switched on. New leads will now run it.");
+        setNotice("Workflow saved and switched on. It will run when " + triggerLabel(input.trigger).toLowerCase() + ".");
       } else {
         const lineage = lineageOf(editing);
-        const nextDefinition: Definition = { trigger: { event_type: "lead.created" }, steps: input.steps, lineage };
+        const nextDefinition: Definition = { trigger: { event_type: input.trigger }, steps: input.steps, lineage };
         if (editing.is_enabled) {
           // Pause the running version, then publish the new one as the next version.
           const { error: pauseError } = await client.from("workflow_definitions").update({ is_enabled: false }).eq("id", editing.id);
@@ -232,6 +239,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           key={editing?.id ?? "new"}
           initialName={editing?.name ?? ""}
           initialDescription={editing?.description ?? ""}
+          initialTrigger={editing ? triggerOf(editing) : "lead.created"}
           initialSteps={editing?.definition.steps ?? [{ id: "task-" + crypto.randomUUID().slice(0, 8), type: "task.create", payload: { title: "Follow up with new lead", description: null, priority: "normal", assign_to_lead_owner: true, use_event_customer: false } }]}
           saving={busy}
           onCancel={() => { setBuilderOpen(false); setEditing(null); setError(""); }}
@@ -251,7 +259,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
           <div>
             <p className="eyebrow">Automation</p>
             <h2 className="mt-1 font-display text-xl font-semibold">Your workflows</h2>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">Build a workflow on the canvas. When a new lead is captured, it runs the steps you set, usually within a minute.</p>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-muted">Choose what starts a workflow, then build the steps on the canvas. It runs in the background, usually within a minute.</p>
           </div>
           {canManage ? (
             <button onClick={openNew} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>New workflow</button>
@@ -267,7 +275,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
               <div key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><Workflow size={15} className="text-accent-strong"/><p className="truncate text-xs font-semibold">{item.name}</p></div>
-                  <p className="mt-1 text-[10px] text-muted">Version {item.version} · When a lead is captured · {steps.length} step{steps.length === 1 ? "" : "s"}{steps.some(s => s.type === "approval.request") ? " · approval first" : ""}</p>
+                  <p className="mt-1 text-[10px] text-muted">Version {item.version} · When {triggerLabel(triggerOf(item)).toLowerCase()} · {steps.length} step{steps.length === 1 ? "" : "s"}{steps.some(s => s.type === "approval.request") ? " · approval first" : ""}</p>
                   {item.description && <p className="mt-1 text-[10px] text-muted">{item.description}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -284,7 +292,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
               </div>
             );
           })}
-          {!latest.length && <p className="py-8 text-center text-xs leading-5 text-muted">{loading ? "Loading workflows…" : "No workflows yet. Create one to start automating follow-up from new leads."}</p>}
+          {!latest.length && <p className="py-8 text-center text-xs leading-5 text-muted">{loading ? "Loading workflows…" : "No workflows yet. Create one to automate follow-up and admin from your business events."}</p>}
         </div>
       </section>
 
@@ -341,7 +349,7 @@ export default function WorkflowsWorkspace({ client, workspace, session }: Props
                 </div>
               );
             })}
-            {!runs.length && <p className="py-6 text-center text-xs text-muted">No runs yet. A run appears each time a lead matches an active workflow.</p>}
+            {!runs.length && <p className="py-6 text-center text-xs text-muted">No runs yet. A run appears each time a business event matches an active workflow.</p>}
           </div>
         </section>
 
