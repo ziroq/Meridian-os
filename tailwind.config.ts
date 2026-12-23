@@ -1,7 +1,12 @@
 import type { Config } from "tailwindcss";
 
+// Colours are design tokens: each is a CSS variable holding RGB channels, so the
+// same class names render the light or dark theme depending on the root class.
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
@@ -10,19 +15,19 @@ export default {
         mono: ["JetBrains Mono", "ui-monospace", "monospace"]
       },
       colors: {
-        ink: "#403836",
-        muted: "#756D67",
-        line: "#C6C0B8",
-        canvas: "#F5F4F0",
-        surface: "#EEEAE3",
-        "surface-soft": "#EAE5DD",
-        accent: "#C7603C",
-        "accent-strong": "#A64B31",
-        "accent-soft": "#F8C0A9",
-        peach: "#E9A98F"
+        ink: token("c-ink"),
+        muted: token("c-muted"),
+        line: token("c-line"),
+        canvas: token("c-canvas"),
+        surface: token("c-surface"),
+        "surface-soft": token("c-surface-soft"),
+        accent: token("c-accent"),
+        "accent-strong": token("c-accent-strong"),
+        "accent-soft": token("c-accent-soft"),
+        peach: token("c-peach")
       },
       boxShadow: {
-        panel: "0 1px 2px rgba(64, 56, 54, 0.035), 0 8px 24px rgba(64, 56, 54, 0.035)"
+        panel: "0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.10)"
       }
     }
   },
