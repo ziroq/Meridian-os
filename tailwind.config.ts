@@ -24,7 +24,9 @@ export default {
         accent: token("c-accent"),
         "accent-strong": token("c-accent-strong"),
         "accent-soft": token("c-accent-soft"),
-        peach: token("c-peach")
+        peach: token("c-peach"),
+        "danger-bg": token("c-danger-bg"),
+        "danger-ink": token("c-danger-ink")
       },
       boxShadow: {
         panel: "0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.10)"
