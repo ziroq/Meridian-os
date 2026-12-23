@@ -4,29 +4,65 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens. Light is the default; the .dark class on <html> switches every surface and text colour. */
 :root {
+  --c-ink: 64 56 54;
+  --c-muted: 117 109 103;
+  --c-line: 198 192 184;
+  --c-canvas: 245 244 240;
+  --c-surface: 238 234 227;
+  --c-surface-soft: 234 229 221;
+  --c-accent: 199 96 60;
+  --c-accent-strong: 166 75 49;
+  --c-accent-soft: 248 192 169;
+  --c-peach: 233 169 143;
+  --c-nav-hover: 234 229 221;
+  --c-nav-text: 108 98 92;
+  --c-placeholder: 165 157 146;
+  --c-scroll: 198 192 184;
+  --c-scroll-hover: 167 157 146;
+  --c-selection: 240 215 202;
+  --c-selection-ink: 91 48 34;
+  --c-danger-bg: 248 233 225;
+  --c-danger-ink: 132 62 44;
+  --c-focus: 196 95 61;
+
+  color-scheme: light;
   font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  color: #403836;
-  background: #F5F4F0;
+  color: rgb(var(--c-ink));
+  background: rgb(var(--c-canvas));
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --meridian-ink: #403836;
-  --meridian-muted: #756D67;
-  --meridian-line: #C6C0B8;
-  --meridian-canvas: #F5F4F0;
-  --meridian-surface: #EEEAE3;
-  --meridian-surface-soft: #EAE5DD;
-  --meridian-accent: #C7603C;
-  --meridian-accent-hover: #A64B31;
-  --meridian-accent-soft: #F8C0A9;
-  --meridian-peach: #E9A98F;
-  --meridian-focus: rgba(196, 95, 61, 0.34);
   --meridian-radius-sm: 7px;
   --meridian-radius-md: 10px;
   --meridian-radius-lg: 14px;
+}
+
+/* Dark theme: warm charcoal surfaces, lifted accents, and calm text. */
+.dark {
+  --c-ink: 236 231 224;
+  --c-muted: 158 149 140;
+  --c-line: 58 53 50;
+  --c-canvas: 19 17 16;
+  --c-surface: 27 24 23;
+  --c-surface-soft: 36 32 30;
+  --c-accent: 228 128 92;
+  --c-accent-strong: 242 152 118;
+  --c-accent-soft: 84 46 32;
+  --c-peach: 233 169 143;
+  --c-nav-hover: 40 35 33;
+  --c-nav-text: 178 168 158;
+  --c-placeholder: 110 101 94;
+  --c-scroll: 58 53 50;
+  --c-scroll-hover: 84 77 72;
+  --c-selection: 84 46 32;
+  --c-selection-ink: 250 230 220;
+  --c-danger-bg: 62 30 24;
+  --c-danger-ink: 248 170 146;
+  --c-focus: 228 128 92;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -35,38 +71,39 @@ html {
   min-width: 320px;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
-  background: var(--meridian-canvas);
+  background: rgb(var(--c-canvas));
+  transition: background-color 200ms ease;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: var(--meridian-canvas);
+  background: rgb(var(--c-canvas));
 }
 
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-input, textarea, select { color: var(--meridian-ink); }
-input::placeholder, textarea::placeholder { color: #A59D92; }
+input, textarea, select { color: rgb(var(--c-ink)); }
+input::placeholder, textarea::placeholder { color: rgb(var(--c-placeholder)); }
 
 :focus-visible {
-  outline: 3px solid var(--meridian-focus);
+  outline: 3px solid rgb(var(--c-focus) / 0.34);
   outline-offset: 2px;
 }
 
-::selection { background: #F0D7CA; color: #5B3022; }
+::selection { background: rgb(var(--c-selection)); color: rgb(var(--c-selection-ink)); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #C6C0B8;
+  background: rgb(var(--c-scroll));
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: #A79D92; }
+::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--c-scroll-hover)); }
 
 /* Readability scale: prevent dense dashboard labels from rendering too small. */
 @layer utilities {
@@ -102,7 +139,8 @@ input::placeholder, textarea::placeholder { color: #A59D92; }
   }
 
   .nav-item {
-    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#6C625C] transition-colors hover:bg-[#EAE5DD] hover:text-ink;
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium transition-colors hover:bg-surface-soft hover:text-ink;
+    color: rgb(var(--c-nav-text));
   }
 
   .nav-item-active {

@@ -4,14 +4,14 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Building2,
   CheckCircle2, ChevronDown, FileText, LayoutDashboard,
-  LoaderCircle, LogOut, Menu, Plus, Settings2, ShieldCheck, Users,
+  LoaderCircle, LogOut, Menu, Moon, Plus, Settings2, ShieldCheck, Sun, Users,
   Wallet, Workflow, X
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import DemandWorkspace from "./components/DemandWorkspace";
 import WorkflowsWorkspace from "./components/WorkflowsWorkspace";
-import AutomationSummary from "./components/AutomationSummary";
 import RevenueWorkspace from "./components/RevenueWorkspace";
+import OverviewWorkspace from "./components/OverviewWorkspace";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
 type Customer = { id: string; name: string; email: string | null; lifecycle_status: string; created_at: string };
@@ -34,7 +34,7 @@ const nav = [
 ];
 
 const descriptions: Record<string, string> = {
-  "Overview": "A live operating picture of the work moving your business forward.",
+  "Overview": "Tell Meridian what to do, see what needs you, and follow the money from first lead to cash.",
   "Demand": "Capture demand and preserve the source of every opportunity.",
   "Revenue & customers": "Turn qualified demand into deals, and check the forecast against cash collected.",
   "Operations": "Coordinate projects, milestones, tasks and delivery commitments.",
@@ -85,6 +85,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [dark, setDark] = useState(true);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [workspaceName, setWorkspaceName] = useState("");
@@ -117,6 +118,10 @@ export default function App() {
   const leadCaptureRequestIdRef = useRef(crypto.randomUUID());
   const dashboardRequestRef = useRef(0);
   const loadedWorkspaceIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
@@ -310,13 +315,13 @@ export default function App() {
   const sidebar = (
     <div className="flex h-full flex-col bg-surface">
       <div className="flex h-[72px] items-center gap-3 border-b border-line px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#403836] text-[#F5F4F0] font-display text-xl">M</div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-[#FFF8F2] font-display text-xl">M</div>
         <div><div className="font-display text-[18px] font-semibold tracking-[-.04em]">meridian</div><div className="text-[9px] uppercase tracking-[.16em] text-muted">Business execution OS</div></div>
         <button className="ml-auto rounded-lg p-2 lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={16}/></button>
       </div>
       <div className="border-b border-line p-4">
         <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas p-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8C0A9] text-accent-strong"><Building2 size={16}/></div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent-strong"><Building2 size={16}/></div>
           <div className="min-w-0 flex-1"><select aria-label="Switch workspace" value={workspace?.id ?? ""} onChange={e=>setWorkspace(workspaces.find(item=>item.id===e.target.value) ?? null)} className="w-full truncate bg-transparent text-xs font-semibold outline-none">{workspaces.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><p className="text-[10px] text-muted">{workspace ? workspace.role + " · " + workspace.default_currency : "Setup required"}</p></div>
           <ChevronDown size={14} className="text-muted"/>
         </div>
@@ -339,14 +344,18 @@ export default function App() {
       <div className="min-h-screen lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-7">
           <div className="flex items-center gap-3"><button onClick={()=>setMobileNav(true)} className="rounded-lg p-2 lg:hidden" aria-label="Open navigation"><Menu size={18}/></button><div><p className="text-[10px] text-muted">Workspace / {page}</p><p className="text-[10px] text-muted">Business execution, made clear.</p></div></div>
-          <div className="flex items-center gap-3"><span className="hidden text-[11px] text-muted sm:block">{session.user.email}</span><button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted hover:bg-canvas"><LogOut size={16}/></button></div>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[11px] text-muted sm:block">{session.user.email}</span>
+            <button onClick={() => setDark(value => !value)} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} className="rounded-lg p-2 text-muted hover:bg-surface-soft hover:text-ink">{dark ? <Sun size={16}/> : <Moon size={16}/>}</button>
+            <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-muted hover:bg-surface-soft"><LogOut size={16}/></button>
+          </div>
         </header>
         <main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-7 sm:py-9">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">{page==="Overview"?"Workspace overview":"Business engine"}</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{page}</h1><p className="mt-1 text-xs text-muted">{descriptions[page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>
-          {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
+          {page !== "Overview" && <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="eyebrow">Business engine</p><h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.045em]">{page}</h1><p className="mt-1 text-xs text-muted">{descriptions[page]}</p></div>{workspace && <span className="text-[10px] text-muted">{workspace.name} · {workspace.default_currency}</span>}</div>}
+          {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-danger-bg px-4 py-3 text-xs text-danger-ink">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
-          ) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Revenue & customers" ? (<RevenueWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Demand-legacy" ? (
+          ) : page==="Overview" ? (<OverviewWorkspace client={supabase!} workspace={workspace} session={session} onNavigate={setPage} />) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Revenue & customers" ? (<RevenueWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Demand-legacy" ? (
             <>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 <Metric label="Total leads" value={String(recordCounts?.lead_count ?? leads.length)} note={recordCounts ? "All records in this workspace" : "Loaded records; total unavailable"} icon={<Users size={16}/>}/>
@@ -374,16 +383,14 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : page==="Overview" || page==="Cash" ? (
+          ) : page==="Cash" ? (
             <>
-              <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Metric label="Customers in view" value={String(metrics.customers)} note="Current workspace records" icon={<Users size={16}/>}/>
                 <Metric label="Open invoices" value={String(metrics.openInvoices)} note="Unpaid issued invoices" icon={<FileText size={16}/>}/>
                 <Metric label="Overdue invoices" value={String(metrics.overdue)} note="Due date has passed; balance remains" icon={<ArrowDownRight size={16}/>}/>
                 <Metric label="Cash outstanding" value={Object.entries(metrics.balances).length ? Object.entries(metrics.balances).map(([c,v])=>money(v,c)).join(" · ") : money(0,workspace.default_currency)} note="Outstanding balances, grouped by currency" icon={<Wallet size={16}/>}/>
               </div>
-              {page==="Overview" && <AutomationSummary client={supabase!} workspaceId={workspace.id} />}
               <div className="mt-7 grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
                 <section className="panel p-5"><div className="flex items-center justify-between"><div><p className="eyebrow">Customer records</p><h2 className="mt-1 font-display text-xl font-semibold">Recent customers</h2></div><button onClick={()=>setShowCustomerForm(v=>!v)} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[11px] font-semibold text-[#FFF8F2] hover:bg-accent-strong"><Plus size={14}/>Add customer</button></div>
                   {showCustomerForm && <form onSubmit={addCustomer} className="mt-4 grid gap-2 rounded-xl bg-surface-soft p-3 sm:grid-cols-2"><input required value={customerName} onChange={e=>setCustomerName(e.target.value)} placeholder="Customer name" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/><input type="email" value={customerEmail} onChange={e=>setCustomerEmail(e.target.value)} placeholder="Email (optional)" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs"/><button disabled={saving} className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-canvas disabled:opacity-60">{saving?"Saving…":"Save customer"}</button></form>}
@@ -415,5 +422,5 @@ function ConfigurationScreen() {
   return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-lg p-7"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian setup</p><h1 className="mt-2 font-display text-3xl font-semibold">Connect your workspace.</h1><p className="mt-3 text-xs leading-6 text-muted">The application is built, but this deployment has not been given its public Supabase connection settings. Add these two environment variables in your local <code>.env</code> file and Cloudflare Pages project settings for both Production and Preview, then redeploy.</p><div className="mt-5 rounded-xl bg-surface-soft p-4 font-mono text-xs leading-7"><p>VITE_SUPABASE_URL=…</p><p>VITE_SUPABASE_PUBLISHABLE_KEY=…</p></div><p className="mt-4 text-[11px] text-muted">Use the publishable key only. Never place a service-role or secret key in a browser environment variable.</p></div></div>;
 }
 function AuthScreen(props:{mode:"signin"|"signup";setMode:(mode:"signin"|"signup")=>void;email:string;setEmail:(value:string)=>void;password:string;setPassword:(value:string)=>void;busy:boolean;error:string;message:string;onSubmit:(event:FormEvent)=>void}) {
-  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-md p-7 sm:p-8"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink font-display text-xl text-canvas">M</div><p className="eyebrow mt-6">Meridian · Business execution OS</p><h1 className="mt-2 font-display text-3xl font-semibold">{props.mode==="signup"?"Create your account":"Welcome back"}</h1><p className="mt-2 text-xs leading-5 text-muted">One secure identity for your business workspaces.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-[#F8E9E1] p-3 text-xs text-[#843E2C]">{props.error}</p>}{props.message&&<p role="status" className="mt-4 rounded-lg bg-surface-soft p-3 text-xs text-ink">{props.message}</p>}<form onSubmit={props.onSubmit} className="mt-5 space-y-3"><label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={props.email} onChange={e=>props.setEmail(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={props.mode==="signup"?"new-password":"current-password"} value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{props.busy?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {props.mode==="signup"?"Create account":"Sign in"}</button></form><button onClick={()=>props.setMode(props.mode==="signup"?"signin":"signup")} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{props.mode==="signup"?"Already registered? Sign in":"Need an account? Create one"}</button><p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><ShieldCheck size={13}/>Secured by Supabase Auth and database row-level security</p></div></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10"><div className="panel w-full max-w-md p-7 sm:p-8"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent font-display text-xl text-[#FFF8F2]">M</div><p className="eyebrow mt-6">Meridian · Business execution OS</p><h1 className="mt-2 font-display text-3xl font-semibold">{props.mode==="signup"?"Create your account":"Welcome back"}</h1><p className="mt-2 text-xs leading-5 text-muted">One secure identity for your business workspaces.</p>{props.error&&<p role="alert" className="mt-4 rounded-lg bg-danger-bg p-3 text-xs text-danger-ink">{props.error}</p>}{props.message&&<p role="status" className="mt-4 rounded-lg bg-surface-soft p-3 text-xs text-ink">{props.message}</p>}<form onSubmit={props.onSubmit} className="mt-5 space-y-3"><label className="block text-xs font-medium">Email address<input required type="email" autoComplete="email" value={props.email} onChange={e=>props.setEmail(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><label className="block text-xs font-medium">Password<input required minLength={8} type="password" autoComplete={props.mode==="signup"?"new-password":"current-password"} value={props.password} onChange={e=>props.setPassword(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm"/></label><button disabled={props.busy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{props.busy?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {props.mode==="signup"?"Create account":"Sign in"}</button></form><button onClick={()=>props.setMode(props.mode==="signup"?"signin":"signup")} className="mt-5 w-full text-xs text-muted underline underline-offset-4">{props.mode==="signup"?"Already registered? Sign in":"Need an account? Create one"}</button><p className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-muted"><ShieldCheck size={13}/>Secured by Supabase Auth and database row-level security</p></div></div>;
 }
