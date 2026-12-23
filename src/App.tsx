@@ -11,6 +11,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import DemandWorkspace from "./components/DemandWorkspace";
 import WorkflowsWorkspace from "./components/WorkflowsWorkspace";
 import AutomationSummary from "./components/AutomationSummary";
+import RevenueWorkspace from "./components/RevenueWorkspace";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
 type Customer = { id: string; name: string; email: string | null; lifecycle_status: string; created_at: string };
@@ -35,7 +36,7 @@ const nav = [
 const descriptions: Record<string, string> = {
   "Overview": "A live operating picture of the work moving your business forward.",
   "Demand": "Capture demand and preserve the source of every opportunity.",
-  "Revenue & customers": "Keep customer identity, opportunities and conversations connected.",
+  "Revenue & customers": "Turn qualified demand into deals, and check the forecast against cash collected.",
   "Operations": "Coordinate projects, milestones, tasks and delivery commitments.",
   "Workflows": "Automate follow-up from new leads, with approvals and a full run history.",
   "Cash": "Track invoices, due dates, payments and receivables with evidence.",
@@ -345,7 +346,7 @@ export default function App() {
           {error && <div role="alert" className="mt-5 rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}<button className="ml-3 underline" onClick={()=>setError("")}>Dismiss</button></div>}
           {!workspace ? (
             <section className="panel mt-7 max-w-2xl p-6"><p className="eyebrow">First-time setup</p><h2 className="mt-2 font-display text-2xl font-semibold">Create your business workspace</h2><p className="mt-2 text-xs leading-5 text-muted">Your organisation is the security boundary for customers, invoices, team records and workflows.</p><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-3 sm:flex-row"><input required minLength={2} maxLength={120} value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} placeholder="Business or organisation name" className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent"/><button disabled={loadingWorkspace} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-[#FFF8F2] hover:bg-accent-strong disabled:opacity-60">{loadingWorkspace?<LoaderCircle className="animate-spin" size={15}/>:<Plus size={15}/>}Create workspace</button></form></section>
-          ) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Demand-legacy" ? (
+          ) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Revenue & customers" ? (<RevenueWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Demand-legacy" ? (
             <>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 <Metric label="Total leads" value={String(recordCounts?.lead_count ?? leads.length)} note={recordCounts ? "All records in this workspace" : "Loaded records; total unavailable"} icon={<Users size={16}/>}/>
@@ -373,7 +374,7 @@ export default function App() {
                 </div>
               </section>
             </>
-          ) : page==="Overview" || page==="Cash" || page==="Revenue & customers" ? (
+          ) : page==="Overview" || page==="Cash" ? (
             <>
               <section className="relative mt-7 overflow-hidden rounded-2xl bg-[#403836] px-5 py-7 text-[#F5F4F0] sm:px-7"><div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#F8C0A9]/20"/><p className="relative text-[9px] font-semibold uppercase tracking-[.2em] text-[#F8C0A9]">Meridian operating system</p><h2 className="relative mt-4 max-w-2xl font-display text-3xl leading-tight tracking-[-.04em] sm:text-4xl">Keep every customer moving from first contact to collected cash.</h2><p className="relative mt-3 max-w-xl text-xs leading-6 text-[#E2DAD2]">One connected operating picture for demand, conversion, delivery and collections. Start with reliable customer and cash records.</p></section>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
