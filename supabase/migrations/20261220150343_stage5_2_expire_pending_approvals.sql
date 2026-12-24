@@ -1,3 +1,4 @@
+-- Recovered from supabase_migrations.schema_migrations (applied SQL).
 -- Expire overdue approvals and stop their waiting workflow runs.
 create or replace function public.expire_workflow_approvals()
 returns integer

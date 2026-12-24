@@ -1,3 +1,4 @@
+-- Recovered from supabase_migrations.schema_migrations (applied SQL).
 -- Include the lead's existing customer link in the trusted lead.created payload.
 create or replace function public.publish_lead_created_event()
 returns trigger
