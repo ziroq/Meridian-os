@@ -153,7 +153,7 @@ jobs:
       - name: Apply Stage 6.1 lead hardening migration
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_stage6_1_lead_capture_hardening.sql
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221222749_stage6_1_lead_capture_hardening.sql
 
       - name: Verify lead security, tenant isolation, validation and idempotency
         env:
@@ -163,12 +163,12 @@ jobs:
       - name: Apply Stage 6 lifecycle and interaction-history migration
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221223902_stage6_demand_lifecycle_and_activity.sql
 
       - name: Move editor helper into private schema
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221235000_stage6_private_editor_helper.sql
+        run: psql -h localhost -U postgres -d meridian_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261221224028_stage6_private_editor_helper.sql
 
       - name: Verify Stage 6 lifecycle, assignment, reminders and immutable contact history
         env:

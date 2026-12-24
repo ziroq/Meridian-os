@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 const app = readFileSync("src/App.tsx", "utf8");
-const migration = readFileSync("supabase/migrations/20261221120000_stage6_1_lead_capture_hardening.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261221222749_stage6_1_lead_capture_hardening.sql", "utf8");
 const checks = [
   ["Demand route is present in the signed-in application", /page\s*===\s*"Demand"/.test(app)],
   ["Lead capture form is connected to submit handler", /onSubmit=\{addLead\}/.test(app)],
