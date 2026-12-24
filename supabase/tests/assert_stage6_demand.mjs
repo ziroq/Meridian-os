@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("src/App.tsx", "utf8");
 const demand = readFileSync("src/components/DemandWorkspace.tsx", "utf8");
-const migration = readFileSync("supabase/migrations/20261221230000_stage6_demand_lifecycle_and_activity.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261221223902_stage6_demand_lifecycle_and_activity.sql", "utf8");
 const checks = [
   ["Signed-in Demand route renders the operational workspace", /<DemandWorkspace client=\{supabase!\} workspace=\{workspace\} session=\{session\}/.test(app)],
   ["Demand workspace reads real tenant-scoped lead records", /from\("leads"\)[\s\S]*eq\("organization_id", workspace\.id\)/.test(demand)],
