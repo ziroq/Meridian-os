@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { AlertTriangle, ArrowRight, CheckCircle2, Command, LoaderCircle, Search } from "lucide-react";
+import OverviewDepth from "./OverviewDepth";
 
 type Workspace = { id: string; name: string; role: string; default_currency: string };
 type Props = {
@@ -29,7 +30,8 @@ const commands: Array<{ words: string[]; page: string; answer: string }> = [
   { words: ["lead", "leads", "prospect", "demand"], page: "Demand", answer: "Opening Demand. Leads and follow-up live there." },
   { words: ["deal", "deals", "pipeline", "revenue", "opportunity", "forecast"], page: "Revenue & customers", answer: "Opening Revenue. Deals, stages and the weighted forecast live there." },
   { words: ["workflow", "workflows", "automation", "automate", "approval", "approvals", "webhook", "trigger"], page: "Workflows", answer: "Opening Workflows. Automations, approvals and run history live there." },
-  { words: ["invoice", "invoices", "cash", "payment", "payments", "paid", "overdue", "owed", "collect"], page: "Cash", answer: "Opening Cash. Invoices, payments and balances live there." }
+  { words: ["invoice", "invoices", "cash", "payment", "payments", "paid", "overdue", "owed", "collect"], page: "Cash", answer: "Opening Cash. Invoices, payments and balances live there." },
+  { words: ["report", "reports", "website", "connect", "enquiry", "enquiries", "form"], page: "Reports", answer: "Opening Reports. Website connections and the weekly report live there." }
 ];
 
 function money(value: number, currency: string) {
@@ -239,6 +241,8 @@ export default function OverviewWorkspace({ client, workspace, session, onNaviga
           </div>
         </section>
       </div>
+
+      <OverviewDepth client={client} workspace={workspace} onNavigate={onNavigate} />
     </div>
   );
 }
