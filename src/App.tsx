@@ -50,9 +50,6 @@ function slugify(value: string) {
   const base = value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "workspace";
   return base + "-" + crypto.randomUUID().slice(0, 6);
 }
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
-}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
