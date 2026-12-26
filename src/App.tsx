@@ -1,5 +1,5 @@
-import type { FormEvent, ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpRight, BriefcaseBusiness, Building2,
@@ -17,7 +17,6 @@ import DeliveryWorkspace from "./components/DeliveryWorkspace";
 import CashWorkspace from "./components/CashWorkspace";
 
 type Workspace = { id: string; name: string; slug: string; default_currency: string; role: string };
-type Lead = { id: string; full_name: string; email: string | null; phone: string | null; source: string | null; status: string; notes: string | null; created_at: string };
 
 const nav = [
   { label: "Overview", icon: LayoutDashboard },
@@ -51,19 +50,6 @@ function slugify(value: string) {
   const base = value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "workspace";
   return base + "-" + crypto.randomUUID().slice(0, 6);
 }
-function validateLeadInput(input: { fullName: string; email: string; phone: string; source: string; notes: string }): string | null {
-  const fullName = input.fullName.trim();
-  const email = input.email.trim();
-  const phone = input.phone.trim();
-  const source = input.source.trim();
-  const notes = input.notes.trim();
-  if (fullName.length < 2 || fullName.length > 160) return "Enter a lead name between 2 and 160 characters.";
-  if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email))) return "Enter a valid email address (maximum 254 characters).";
-  if (phone.length > 40) return "Phone number must be 40 characters or fewer.";
-  if (source.length > 80) return "Lead source must be 80 characters or fewer.";
-  if (notes.length > 4000) return "Notes must be 4,000 characters or fewer.";
-  return null;
-}
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
 }
@@ -83,20 +69,7 @@ export default function App() {
   const [workspaceName, setWorkspaceName] = useState("");
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [page, setPage] = useState("Overview");
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [recordCounts, setRecordCounts] = useState<{lead_count:number} | null>(null);
-  const [loadingData, setLoadingData] = useState(false);
-  const [showLeadForm, setShowLeadForm] = useState(false);
-  const [leadName, setLeadName] = useState("");
-  const [leadEmail, setLeadEmail] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
-  const [leadSource, setLeadSource] = useState("website");
-  const [leadNotes, setLeadNotes] = useState("");
-  const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const leadSubmitLockRef = useRef(false);
-  const leadCaptureRequestIdRef = useRef(crypto.randomUUID());
-  const dashboardRequestRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -109,46 +82,25 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  const loadWorkspaces = useCallback(async () => {
-    if (!supabase || !session?.user) return;
-    const { data: memberships, error: membershipError } = await supabase
-      .from("organization_memberships").select("organization_id, role").eq("user_id", session.user.id);
-    if (membershipError) { setError(membershipError.message); return; }
-    const ids = (memberships ?? []).map(row => row.organization_id);
-    if (!ids.length) { setWorkspaces([]); setWorkspace(null); return; }
-    const { data, error: orgError } = await supabase.from("organizations")
-      .select("id,name,slug,default_currency").in("id", ids).order("created_at", { ascending: true });
-    if (orgError) { setError(orgError.message); return; }
-    const mapped = (data ?? []).map(org => ({
-      ...org, role: memberships?.find(m => m.organization_id === org.id)?.role ?? "member"
-    })) as Workspace[];
-    setWorkspaces(mapped);
-    setWorkspace(current => mapped.find(item => item.id === current?.id) ?? mapped[0] ?? null);
-  }, [session?.user?.id]);
-
-  useEffect(() => { if (session) void loadWorkspaces(); else { setWorkspaces([]); setWorkspace(null); } }, [session, loadWorkspaces]);
-
-  const loadLeads = useCallback(async () => {
-    const requestId = ++dashboardRequestRef.current;
-    if (!supabase || !workspace) { setLeads([]); setRecordCounts(null); setLoadingData(false); return; }
-    setLoadingData(true);
-    try {
-      const [leadResult, countsResult] = await Promise.all([
-        supabase.from("leads").select("id,full_name,email,phone,source,status,notes,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(100),
-        supabase.rpc("workspace_record_counts", { p_organization_id: workspace.id })
-      ]);
-      if (requestId !== dashboardRequestRef.current) return;
-      if (leadResult.error) setError(`Leads: ${leadResult.error.message}`);
-      setLeads(leadResult.error ? [] : ((leadResult.data ?? []) as Lead[]));
-      setRecordCounts(countsResult.error ? null : (countsResult.data?.[0] ?? null));
-    } catch (cause) {
-      if (requestId === dashboardRequestRef.current) setError(errorMessage(cause));
-    } finally {
-      if (requestId === dashboardRequestRef.current) setLoadingData(false);
+  useEffect(() => {
+    async function loadWorkspaces() {
+      if (!supabase || !session?.user) { setWorkspaces([]); setWorkspace(null); return; }
+      const { data: memberships, error: membershipError } = await supabase
+        .from("organization_memberships").select("organization_id, role").eq("user_id", session.user.id);
+      if (membershipError) { setError(membershipError.message); return; }
+      const ids = (memberships ?? []).map(row => row.organization_id);
+      if (!ids.length) { setWorkspaces([]); setWorkspace(null); return; }
+      const { data, error: orgError } = await supabase.from("organizations")
+        .select("id,name,slug,default_currency").in("id", ids).order("created_at", { ascending: true });
+      if (orgError) { setError(orgError.message); return; }
+      const mapped = (data ?? []).map(org => ({
+        ...org, role: memberships?.find(m => m.organization_id === org.id)?.role ?? "member"
+      })) as Workspace[];
+      setWorkspaces(mapped);
+      setWorkspace(current => mapped.find(item => item.id === current?.id) ?? mapped[0] ?? null);
     }
-  }, [workspace?.id]);
-
-  useEffect(() => { void loadLeads(); }, [loadLeads]);
+    void loadWorkspaces();
+  }, [session]);
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); if (!supabase) return;
@@ -175,47 +127,9 @@ export default function App() {
       return;
     }
     setWorkspaceName("");
-    await loadWorkspaces();
+    const { data } = await supabase.from("organization_memberships").select("organization_id").eq("user_id", session.user.id);
     setLoadingWorkspace(false);
-  }
-
-  async function addLead(event: FormEvent) {
-    event.preventDefault();
-    if (leadSubmitLockRef.current || !supabase || !workspace || !session) return;
-    const validationError = validateLeadInput({
-      fullName: leadName, email: leadEmail, phone: leadPhone, source: leadSource, notes: leadNotes
-    });
-    if (validationError) { setError(validationError); return; }
-    leadSubmitLockRef.current = true;
-    setSaving(true);
-    setError("");
-    try {
-      const { error: insertError } = await supabase.from("leads").upsert({
-        organization_id: workspace.id,
-        capture_request_id: leadCaptureRequestIdRef.current,
-        full_name: leadName.trim(),
-        email: leadEmail.trim() || null,
-        phone: leadPhone.trim() || null,
-        source: leadSource.trim() || null,
-        status: "new",
-        notes: leadNotes.trim() || null,
-        owner_user_id: session.user.id,
-        created_by: session.user.id
-      }, { onConflict: "organization_id,capture_request_id", ignoreDuplicates: true });
-      if (insertError) {
-        setError(insertError.message);
-        return;
-      }
-      leadCaptureRequestIdRef.current = crypto.randomUUID();
-      setLeadName(""); setLeadEmail(""); setLeadPhone(""); setLeadSource("website"); setLeadNotes("");
-      setShowLeadForm(false);
-      await loadLeads();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      leadSubmitLockRef.current = false;
-      setSaving(false);
-    }
+    if (data) setWorkspace(null);
   }
 
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
@@ -272,7 +186,7 @@ export default function App() {
           ) : page==="Overview" ? (<OverviewWorkspace client={supabase!} workspace={workspace} session={session} onNavigate={setPage} />) : page==="Demand" ? (<DemandWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Workflows" ? (<WorkflowsWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Revenue & customers" ? (<RevenueWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Reports" ? (<ClientConnectionWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Operations" ? (<DeliveryWorkspace client={supabase!} workspace={workspace} session={session} />) : page==="Cash" ? (<CashWorkspace client={supabase!} workspace={workspace} session={session} />) : (
             <section data-testid="meridian-unhandled-page" data-page={activePage} className="panel mt-7 p-6"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"><Activity size={18}/></div><h2 className="mt-4 font-display text-xl font-semibold">Page unavailable</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-muted">Meridian could not match this navigation item to an implemented page. This is a routing issue, not a workflow feature-status message.</p><div className="mt-5 rounded-xl border border-line bg-surface-soft p-4"><p className="text-[11px] font-semibold">Route diagnostics</p><p className="mt-1 text-[11px] text-muted">Received page: {JSON.stringify(page)}</p><p className="mt-1 text-[11px] text-muted">Normalized route: {JSON.stringify(activePage)}</p></div></section>
           )}
-          <footer className="mt-10 flex justify-between border-t border-line pt-4 text-[10px] text-muted"><span>Meridian · Business Execution OS</span><span>{loadingData?"Syncing records…":"Connected workspace"}</span></footer>
+          <footer className="mt-10 flex justify-between border-t border-line pt-4 text-[10px] text-muted"><span>Meridian · Business Execution OS</span><span>Connected workspace</span></footer>
         </main>
       </div>
     </div>
