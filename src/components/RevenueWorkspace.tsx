@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { ArrowRight, LoaderCircle, Target, TrendingUp, Trophy, XCircle } from "lucide-react";
+import ForecastVsCash from "./ForecastVsCash";
 
 type Props = {
   client: SupabaseClient;
@@ -76,7 +77,7 @@ export default function RevenueWorkspace({ client, workspace, session }: Props) 
     }
   }, [client, workspace.id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, session.user.id]);
 
   async function convertLead(lead: Lead) {
     if (!canEdit) return;
@@ -122,14 +123,16 @@ export default function RevenueWorkspace({ client, workspace, session }: Props) 
 
   return (
     <div className="mt-7 space-y-5">
-      {error && <div role="alert" className="rounded-xl border border-[#D8A18D] bg-[#F8E9E1] px-4 py-3 text-xs text-[#843E2C]">{error}</div>}
+      {error && <div role="alert" className="rounded-xl border border-[#D8A18D] bg-danger-bg px-4 py-3 text-xs text-danger-ink">{error}</div>}
       {notice && <div role="status" className="rounded-xl bg-surface-soft px-4 py-3 text-xs text-ink">{notice}</div>}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <section className="panel p-4"><div className="flex items-start justify-between"><p className="text-xs text-muted">Open pipeline</p><Target size={16} className="text-accent-strong"/></div><p className="mt-4 font-display text-2xl font-semibold">{money(openValue, currency)}</p><p className="mt-1 text-[10px] text-muted">Full value of deals still open</p></section>
         <section className="panel p-4"><div className="flex items-start justify-between"><p className="text-xs text-muted">Weighted forecast</p><TrendingUp size={16} className="text-accent-strong"/></div><p className="mt-4 font-display text-2xl font-semibold">{money(weightedOpen, currency)}</p><p className="mt-1 text-[10px] text-muted">Each stage counted at its win chance: 10, 25, 50 or 75 percent</p></section>
-        <section className="panel p-4"><div className="flex items-start justify-between"><p className="text-xs text-muted">Won</p><Trophy size={16} className="text-accent-strong"/></div><p className="mt-4 font-display text-2xl font-semibold">{money(wonValue, currency)}</p><p className="mt-1 text-[10px] text-muted">Compare with cash collected on the Cash screen</p></section>
+        <section className="panel p-4"><div className="flex items-start justify-between"><p className="text-xs text-muted">Won</p><Trophy size={16} className="text-accent-strong"/></div><p className="mt-4 font-display text-2xl font-semibold">{money(wonValue, currency)}</p><p className="mt-1 text-[10px] text-muted">Set against cash collected in the table below</p></section>
       </div>
+
+      <ForecastVsCash client={client} workspace={workspace} />
 
       <section className="panel p-5">
         <p className="eyebrow">Leads ready to convert</p>
@@ -179,7 +182,6 @@ export default function RevenueWorkspace({ client, workspace, session }: Props) 
         })}
       </div>
       {busy && <div className="flex items-center gap-2 text-[11px] text-muted"><LoaderCircle className="animate-spin" size={13}/>Saving…</div>}
-      <p className="text-[10px] text-muted">Signed in as {session.user.email}. Every stage change is recorded in the deal's history.</p>
     </div>
   );
 }
